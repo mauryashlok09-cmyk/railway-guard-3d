@@ -1,4 +1,4 @@
-# Multi-Sensor Railway Crossing & Thermal Track Guard (`Group D6_3 • LJIET`)
+# Multi-Sensor Railway Crossing & Thermal Track Guard (`Shlok Maurya`)
 
 An interactive, single-file **3D WebGL prototype simulator** for the **45 × 30 cm** Arduino UNO R3 Smart Railway Crossing & Track Guard project. Built to run smoothly on **Android**, **iOS**, and **desktop** browsers with full touch gestures, accessible keyboard navigation, live telemetry, pinout reference, build guide, and ready-to-upload Arduino sketches.
 
@@ -108,4 +108,4 @@ railway-guard-3d/
 ## Notes
 
 - **Offline behavior:** An internet connection is required once to load Three.js (`r128`) from CDN for the 3D WebGL view. All other tools (LCD simulator, telemetry scope, build steps, pinout, and Arduino code) remain functional offline with a retry button.
-- **License / Attribution:** Created for **Group D6_3 • LJIET** prototype demonstration and viva preparation.
+- **License / Attribution:** Created by **Shlok Maurya** for prototype demonstration and viva preparation.
