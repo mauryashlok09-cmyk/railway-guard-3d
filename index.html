@@ -3,14 +3,14 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="description" content="Interactive 3D Smart Railway Crossing & Track Guard Simulator (Group D6_3, LJIET) supporting Thermal LM35, Piezo Disc, SW-420, and Hybrid modes on desktop, Android, and iOS.">
+<meta name="description" content="Interactive 3D Smart Railway Crossing & Track Guard Simulator (Shlok Maurya) supporting Thermal LM35, Piezo Disc, SW-420, and Hybrid modes on desktop, Android, and iOS.">
 <meta name="theme-color" content="#0b0f17">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Rail Guard 3D">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230284c7'/%3E%3Cpath d='M16 44L48 16M16 24L48 52' stroke='%23fff' stroke-width='6' stroke-linecap='round'/%3E%3Ccircle cx='32' cy='34' r='9' fill='%23f59e0b' stroke='%230b0f17' stroke-width='4'/%3E%3C/svg%3E">
-<title>Group D6_3 — Interactive 3D Railway Crossing &amp; Track Guard Simulator</title>
+<title>Shlok Maurya — Multi-Sensor Railway Crossing &amp; Thermal Track Guard 3D</title>
 <style>
   :root {
     --bg: #0b0f17;
@@ -1318,7 +1318,7 @@
 <div class="app">
   <header>
     <div class="brand">
-      <span class="badge-group" aria-label="Group D6_3 LJIET">D6_3 • LJIET</span>
+      <span class="badge-group" aria-label="Shlok Maurya">Shlok Maurya</span>
       <div class="brand-text">
         <h1 class="brand-title">Smart Railway Crossing &amp; Track Guard 3D</h1>
         <span class="brand-sub">Interactive 45×30 cm Prototype Simulator • Thermal LM35 / Piezo / Hybrid</span>
@@ -1903,7 +1903,7 @@ T:28.5C D:&gt;99cm </div>
     // ===== ARDUINO CODE TEMPLATES =====
     function getArduinoCode() {
       if (appState.mode === "thermal") {
-        return `// GROUP D6_3 — SMART RAILWAY CROSSING & THERMAL TRACK GUARD
+        return `// SHLOK MAURYA — SMART RAILWAY CROSSING & THERMAL TRACK GUARD
 // Mode: Thermal LM35 (1.1V Internal Ref, Non-Blocking, Hysteresis 40C/38C)
 #include <Wire.h>
 #include <LiquidCrystal_I2C.h>
@@ -2034,7 +2034,7 @@ void loop() {
 }`;
       } else if (appState.mode === "piezo") {
         const isDisc = appState.piezoType === "disc";
-        return `// GROUP D6_3 — PIEZOELECTRIC TRACK GUARD (ALTERNATIVE BUILD)
+        return `// SHLOK MAURYA — PIEZOELECTRIC TRACK GUARD (ALTERNATIVE BUILD)
 // Hardware: ${isDisc ? "27mm Brass Piezo Disc on A1 (1M + 10k + 5.1V Zener)" : "SW-420 Vibration Module on D3"}
 #include <Wire.h>
 #include <LiquidCrystal_I2C.h>
@@ -2148,7 +2148,7 @@ void loop() {
 }`;
       } else {
         const isDisc = appState.piezoType === "disc";
-        return `// GROUP D6_3 — HYBRID THERMAL (LM35) + PIEZO TRACK GUARD (4-SENSOR)
+        return `// SHLOK MAURYA — HYBRID THERMAL (LM35) + PIEZO TRACK GUARD (4-SENSOR)
 // Pins: IR=D2, SW420=D3, Red=D4, Green=D5, Servo=D6, Buzzer=D7,
 //       Trig=D9, Echo=D10, LM35=A0 (1.1V Ref), PiezoDisc=A1, LCD=A4/A5
 // Priority: 1) OVERHEAT (LM35 >=40C) -> 2) RAIL SHOCK (Piezo)
@@ -2679,7 +2679,7 @@ void loop() {
       }
       sctx.fillStyle = "#334155";
       sctx.font = "bold 18px sans-serif";
-      sctx.fillText("GROUP D6_3 • LJIET • 45 × 30 cm SUNBOARD", 18, 582);
+      sctx.fillText("SHLOK MAURYA • 45 × 30 cm SUNBOARD", 18, 582);
 
       const sbTex = new THREE.CanvasTexture(sbCanvas);
       sbTex.anisotropy = 4;
@@ -3587,7 +3587,7 @@ void loop() {
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `d6_3_railway_guard_${appState.mode}.ino`;
+      a.download = `railway_guard_${appState.mode}.ino`;
       document.body.appendChild(a);
       a.click();
       a.remove();
@@ -3604,7 +3604,7 @@ void loop() {
 
       if (!isFile && navigator.share) {
         navigator.share({
-          title: "Smart Railway Crossing & Track Guard 3D (D6_3)",
+          title: "Multi-Sensor Railway Crossing & Thermal Track Guard (Shlok Maurya)",
           text: "Interactive 3D simulator for our Arduino Railway Crossing & Track Guard prototype.",
           url: url.toString()
         }).catch(() => {});
