@@ -2,8 +2,7 @@
 
 An interactive, single-file **3D WebGL prototype simulator** for the **45 × 30 cm** Arduino UNO R3 Smart Railway Crossing & Track Guard project. Built to run smoothly on **Android**, **iOS**, and **desktop** browsers with full touch gestures, accessible keyboard navigation, live telemetry, pinout reference, build guide, and ready-to-upload Arduino sketches.
 
-> **Live Interactive Demo (GitHub Pages):**
-> Once GitHub Pages is enabled on `main` (root `/`), open:
+> **Live Interactive Demo (Android, iOS & Desktop):**
 > **[https://mauryashlok09-cmyk.github.io/railway-guard-3d/](https://mauryashlok09-cmyk.github.io/railway-guard-3d/)**
 
 ---
