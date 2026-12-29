@@ -1,0 +1,3853 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="description" content="Interactive 3D Smart Railway Crossing & Track Guard Simulator (Group D6_3, LJIET) supporting Thermal LM35, Piezo Disc, SW-420, and Hybrid modes on desktop, Android, and iOS.">
+<meta name="theme-color" content="#0b0f17">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Rail Guard 3D">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230284c7'/%3E%3Cpath d='M16 44L48 16M16 24L48 52' stroke='%23fff' stroke-width='6' stroke-linecap='round'/%3E%3Ccircle cx='32' cy='34' r='9' fill='%23f59e0b' stroke='%230b0f17' stroke-width='4'/%3E%3C/svg%3E">
+<title>Group D6_3 — Interactive 3D Railway Crossing &amp; Track Guard Simulator</title>
+<style>
+  :root {
+    --bg: #0b0f17;
+    --panel: #111827;
+    --panel-alt: #172033;
+    --panel-elev: #1e293f;
+    --border: #26334a;
+    --border-strong: #384a68;
+    --text: #eef3fb;
+    --muted: #98abc7;
+    --accent: #38bdf8;
+    --accent-strong: #0284c7;
+    --accent-soft: rgba(56, 189, 248, 0.14);
+    --green: #22c55e;
+    --green-soft: rgba(34, 197, 94, 0.15);
+    --amber: #f59e0b;
+    --amber-soft: rgba(245, 158, 11, 0.15);
+    --red: #ef4444;
+    --red-soft: rgba(239, 68, 68, 0.16);
+    --lcd-bg: #103e70;
+    --lcd-text: #daf4ff;
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-right: env(safe-area-inset-right, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    --safe-left: env(safe-area-inset-left, 0px);
+    --header-h: 54px;
+    --radius-sm: 6px;
+    --radius-md: 9px;
+    --radius-lg: 12px;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    height: 100dvh;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    font-size: 13px;
+    line-height: 1.45;
+    overscroll-behavior: none;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  button, input, select {
+    font-family: inherit;
+    color: inherit;
+    touch-action: manipulation;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  /* App Shell */
+  .app {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 100%;
+    height: 100dvh;
+    overflow: hidden;
+  }
+
+  header {
+    min-height: calc(var(--header-h) + var(--safe-top));
+    padding: var(--safe-top) calc(12px + var(--safe-right)) 0 calc(12px + var(--safe-left));
+    flex-shrink: 0;
+    background: rgba(17, 24, 39, 0.96);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    z-index: 30;
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    flex: 1;
+  }
+
+  .badge-group {
+    background: linear-gradient(135deg, #0284c7, #0369a1);
+    color: #fff;
+    font-weight: 800;
+    font-size: 11px;
+    letter-spacing: 0.45px;
+    padding: 4px 8px;
+    border-radius: var(--radius-sm);
+    white-space: nowrap;
+    flex-shrink: 0;
+    border: 1px solid rgba(125, 211, 252, 0.35);
+  }
+
+  .brand-text {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .brand-title {
+    font-weight: 700;
+    font-size: 14px;
+    line-height: 1.2;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .brand-sub {
+    font-size: 11px;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .header-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  /* Buttons */
+  .btn {
+    background: var(--panel-alt);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 7px 11px;
+    min-height: 36px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.08s ease;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    white-space: nowrap;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  .btn svg {
+    width: 15px;
+    height: 15px;
+    flex-shrink: 0;
+  }
+
+  .btn:hover {
+    border-color: var(--accent);
+    background: var(--panel-elev);
+  }
+
+  .btn:active {
+    transform: scale(0.98);
+  }
+
+  .btn.primary {
+    background: var(--accent-strong);
+    border-color: #0ea5e9;
+    color: #fff;
+  }
+
+  .btn.primary:hover {
+    background: #0369a1;
+  }
+
+  .btn.danger {
+    background: var(--red-soft);
+    border-color: rgba(239, 68, 68, 0.55);
+    color: #fecaca;
+  }
+
+  .btn.danger:hover {
+    background: rgba(239, 68, 68, 0.28);
+  }
+
+  .btn.active {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+    color: #bae6fd;
+  }
+
+  .btn.success {
+    background: var(--green-soft);
+    border-color: rgba(34, 197, 94, 0.55);
+    color: #bbf7d0;
+  }
+
+  .btn.amber {
+    background: var(--amber-soft);
+    border-color: rgba(245, 158, 11, 0.55);
+    color: #fde68a;
+  }
+
+  .btn-icon-only {
+    padding: 7px 9px;
+  }
+
+  /* Workspace */
+  .workspace {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+    position: relative;
+    overflow: hidden;
+  }
+
+  /* 3D Viewport */
+  .viewport-wrap {
+    flex: 1;
+    position: relative;
+    min-width: 0;
+    min-height: 0;
+    background: radial-gradient(circle at 50% 35%, #162338 0%, #090d14 100%);
+    overflow: hidden;
+  }
+
+  #canvas-container {
+    width: 100%;
+    height: 100%;
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    position: relative;
+  }
+
+  #canvas-container:active {
+    cursor: grabbing;
+  }
+
+  #canvas-container canvas {
+    display: block;
+    width: 100% !important;
+    height: 100% !important;
+  }
+
+  /* Offline / Context Lost Fallback */
+  .viewport-fallback {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    z-index: 8;
+    background: radial-gradient(circle at 50% 35%, #152033 0%, #090d14 100%);
+  }
+
+  .fallback-card {
+    max-width: 420px;
+    background: rgba(17, 24, 39, 0.94);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-lg);
+    padding: 20px;
+    text-align: center;
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+  }
+
+  .fallback-card h2 {
+    font-size: 16px;
+    margin-bottom: 8px;
+    color: #fca5a5;
+  }
+
+  .fallback-card p {
+    font-size: 12.5px;
+    color: var(--muted);
+    margin-bottom: 14px;
+  }
+
+  /* 3D Projected Part Labels */
+  #labels-layer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+    z-index: 6;
+  }
+
+  .part-label {
+    position: absolute;
+    transform: translate(-50%, -100%);
+    background: rgba(11, 15, 23, 0.86);
+    color: #e2e8f0;
+    border: 1px solid rgba(56, 189, 248, 0.55);
+    border-radius: 999px;
+    padding: 3px 8px;
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+    cursor: pointer;
+    pointer-events: auto;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+  }
+
+  .part-label:hover, .part-label.selected {
+    background: #0284c7;
+    border-color: #bae6fd;
+    color: #fff;
+  }
+
+  /* HUD Top Left */
+  .hud-top-left {
+    position: absolute;
+    top: 12px;
+    left: calc(12px + var(--safe-left));
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    pointer-events: none;
+    z-index: 10;
+    max-width: calc(100% - 24px - var(--safe-left) - var(--safe-right));
+  }
+
+  .state-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(17, 24, 39, 0.9);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border: 1px solid var(--border-strong);
+    border-radius: 999px;
+    padding: 6px 12px;
+    font-weight: 700;
+    font-size: 12px;
+    width: fit-content;
+    max-width: 100%;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+  }
+
+  .state-pill span:last-child {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .state-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    background: var(--green);
+    box-shadow: 0 0 10px var(--green);
+  }
+
+  .state-pill.warn {
+    border-color: rgba(245, 158, 11, 0.65);
+  }
+
+  .state-pill.warn .state-dot {
+    background: var(--amber);
+    box-shadow: 0 0 10px var(--amber);
+  }
+
+  .state-pill.danger {
+    border-color: rgba(239, 68, 68, 0.75);
+  }
+
+  .state-pill.danger .state-dot {
+    background: var(--red);
+    box-shadow: 0 0 12px var(--red);
+    animation: pulseDot 0.65s infinite alternate;
+  }
+
+  @keyframes pulseDot {
+    from { opacity: 0.45; transform: scale(0.92); }
+    to { opacity: 1; transform: scale(1.1); }
+  }
+
+  /* Camera Bar */
+  .cam-bar {
+    position: absolute;
+    bottom: calc(12px + var(--safe-bottom));
+    left: calc(12px + var(--safe-left));
+    right: calc(12px + var(--safe-right));
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    pointer-events: none;
+    z-index: 10;
+  }
+
+  .cam-scroll {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    pointer-events: auto;
+    padding: 2px;
+    max-width: 100%;
+  }
+
+  .cam-scroll::-webkit-scrollbar {
+    display: none;
+  }
+
+  .cam-btn {
+    background: rgba(17, 24, 39, 0.88);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    color: var(--muted);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 6px 10px;
+    min-height: 34px;
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;
+    transition: color 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
+  }
+
+  .cam-btn:hover, .cam-btn.active {
+    color: #fff;
+    border-color: var(--accent);
+    background: rgba(2, 132, 199, 0.34);
+  }
+
+  .controls-hint {
+    background: rgba(17, 24, 39, 0.82);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    padding: 6px 10px;
+    border-radius: 7px;
+    font-size: 11px;
+    white-space: nowrap;
+    flex-shrink: 0;
+    pointer-events: none;
+  }
+
+  .controls-hint .hint-touch { display: none; }
+  @media (pointer: coarse) {
+    .controls-hint .hint-mouse { display: none; }
+    .controls-hint .hint-touch { display: inline; }
+  }
+
+  /* Inspector Card */
+  .inspector-card {
+    position: absolute;
+    top: 12px;
+    right: calc(12px + var(--safe-right));
+    width: 268px;
+    max-width: calc(100% - 24px);
+    background: rgba(17, 24, 39, 0.96);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid var(--accent);
+    border-radius: var(--radius-lg);
+    padding: 12px 13px;
+    z-index: 14;
+    display: none;
+    box-shadow: 0 14px 34px rgba(0, 0, 0, 0.55);
+  }
+
+  .inspector-card.visible {
+    display: block;
+    animation: fadeSlideIn 0.16s ease-out;
+  }
+
+  @keyframes fadeSlideIn {
+    from { opacity: 0; transform: translateY(-6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .inspector-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 8px;
+    margin-bottom: 6px;
+  }
+
+  .inspector-title {
+    font-weight: 700;
+    font-size: 13.5px;
+    color: #7dd3fc;
+    line-height: 1.25;
+  }
+
+  .inspector-close {
+    background: rgba(38, 51, 74, 0.65);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text);
+    cursor: pointer;
+    width: 28px;
+    height: 28px;
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 15px;
+    line-height: 1;
+  }
+
+  .inspector-close:hover {
+    border-color: var(--accent);
+    background: var(--panel-elev);
+  }
+
+  .inspector-pin {
+    display: inline-block;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    background: rgba(56, 189, 248, 0.16);
+    color: #bae6fd;
+    padding: 2px 7px;
+    border-radius: 5px;
+    font-size: 11px;
+    font-weight: 600;
+    margin-bottom: 7px;
+  }
+
+  .inspector-desc {
+    font-size: 12px;
+    color: var(--text);
+    margin-bottom: 8px;
+  }
+
+  .inspector-viva {
+    font-size: 11.5px;
+    color: #fde68a;
+    background: rgba(245, 158, 11, 0.12);
+    border-left: 3px solid var(--amber);
+    padding: 6px 8px;
+    border-radius: 5px;
+  }
+
+  /* Drawer Backdrop (mobile landscape / expanded) */
+  .drawer-backdrop {
+    display: none;
+    position: absolute;
+    inset: 0;
+    background: rgba(5, 8, 14, 0.56);
+    z-index: 18;
+    opacity: 0;
+    transition: opacity 0.2s ease;
+  }
+
+  .drawer-backdrop.visible {
+    display: block;
+    opacity: 1;
+  }
+
+  /* Right Sidebar (Desktop) / Bottom Sheet (Mobile Portrait) */
+  .sidebar {
+    width: 392px;
+    flex-shrink: 0;
+    background: var(--panel);
+    border-left: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    z-index: 20;
+  }
+
+  .sheet-handle-bar {
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 12px 6px;
+    background: #0d1320;
+    border-bottom: 1px solid var(--border);
+    cursor: pointer;
+    flex-shrink: 0;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  .sheet-grab-wrap {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 4px 0;
+  }
+
+  .sheet-grab {
+    width: 42px;
+    height: 4px;
+    border-radius: 999px;
+    background: #475d82;
+  }
+
+  .sheet-action-btn {
+    background: var(--panel-alt);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 6px;
+    min-width: 30px;
+    height: 28px;
+    padding: 0 8px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+  }
+
+  .sheet-action-btn:hover {
+    border-color: var(--accent);
+  }
+
+  .tabs {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    border-bottom: 1px solid var(--border);
+    background: #0d1320;
+    flex-shrink: 0;
+  }
+
+  .tab-btn {
+    background: transparent;
+    border: none;
+    border-bottom: 2px solid transparent;
+    color: var(--muted);
+    padding: 11px 6px;
+    min-height: 42px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
+  }
+
+  .tab-btn:hover {
+    color: var(--text);
+  }
+
+  .tab-btn.active {
+    color: var(--accent);
+    border-bottom-color: var(--accent);
+    background: rgba(56, 189, 248, 0.08);
+  }
+
+  .tab-body {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+    padding: 12px;
+    padding-bottom: calc(16px + var(--safe-bottom));
+    display: none;
+  }
+
+  .tab-body.active {
+    display: block;
+  }
+
+  .tab-body#tab-code.active {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .section {
+    background: var(--panel-alt);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 11px 12px;
+    margin-bottom: 10px;
+  }
+
+  .section-title {
+    font-size: 11px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.55px;
+    color: var(--muted);
+    margin-bottom: 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+
+  /* Segmented Controls */
+  .seg-group {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 4px;
+    background: #0c121e;
+    padding: 4px;
+    border-radius: 9px;
+    border: 1px solid var(--border);
+  }
+
+  .seg-group.two {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .seg-btn {
+    background: transparent;
+    border: 1px solid transparent;
+    color: var(--muted);
+    padding: 7px 6px;
+    min-height: 34px;
+    border-radius: 6px;
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease;
+    line-height: 1.2;
+  }
+
+  .seg-btn:hover {
+    color: var(--text);
+  }
+
+  .seg-btn.active {
+    background: var(--accent-strong);
+    color: #fff;
+    border-color: rgba(125, 211, 252, 0.35);
+  }
+
+  /* LCD Replica */
+  .lcd-bezel {
+    background: #090e18;
+    border: 2px solid #2b3a55;
+    border-radius: 8px;
+    padding: 8px;
+  }
+
+  .lcd-screen {
+    background: linear-gradient(180deg, #134a85 0%, #0d3662 100%);
+    border: 1px solid #38bdf8;
+    border-radius: 4px;
+    padding: 8px 10px;
+    font-family: ui-monospace, "Courier New", Courier, monospace;
+    font-weight: 700;
+    font-size: clamp(13px, 3.8vw, 15px);
+    letter-spacing: 1.4px;
+    color: var(--lcd-text);
+    text-shadow: 0 0 6px rgba(186, 230, 253, 0.5);
+    white-space: pre;
+    overflow-x: auto;
+    line-height: 1.38;
+  }
+
+  /* Controls Grid & Sliders */
+  .ctrl-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 7px;
+  }
+
+  .slider-row {
+    margin-top: 10px;
+    padding-top: 9px;
+    border-top: 1px solid var(--border);
+  }
+
+  .slider-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    margin-bottom: 6px;
+  }
+
+  input[type="range"] {
+    width: 100%;
+    height: 28px;
+    background: transparent;
+    -webkit-appearance: none;
+    appearance: none;
+    cursor: pointer;
+  }
+
+  input[type="range"]::-webkit-slider-runnable-track {
+    height: 6px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #38bdf8 0%, #f59e0b 55%, #ef4444 100%);
+  }
+
+  input[type="range"]::-moz-range-track {
+    height: 6px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #38bdf8 0%, #f59e0b 55%, #ef4444 100%);
+  }
+
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: #fff;
+    border: 3px solid var(--accent-strong);
+    margin-top: -8px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+  }
+
+  input[type="range"]::-moz-range-thumb {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: #fff;
+    border: 3px solid var(--accent-strong);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+  }
+
+  .metric-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    margin-top: 8px;
+  }
+
+  .metric-box {
+    background: #0c121e;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 7px 6px;
+    text-align: center;
+  }
+
+  .metric-lbl {
+    font-size: 10px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+  }
+
+  .metric-val {
+    font-size: 14px;
+    font-weight: 800;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    margin-top: 2px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .hold-bar-wrap {
+    margin-top: 6px;
+    background: #0c121e;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    height: 8px;
+    overflow: hidden;
+  }
+
+  .hold-bar-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #f59e0b, #ef4444);
+    transition: width 0.08s linear;
+  }
+
+  /* Oscilloscope */
+  .scope-wrap {
+    width: 100%;
+    height: 104px;
+    position: relative;
+  }
+
+  #scope-canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+    background: #070b12;
+    border: 1px solid #1e2d45;
+    border-radius: 6px;
+  }
+
+  .scope-legend {
+    display: flex;
+    gap: 10px;
+    font-size: 10.5px;
+    font-weight: 600;
+    text-transform: none;
+    letter-spacing: 0;
+  }
+
+  /* Build Steps */
+  .step-card {
+    width: 100%;
+    text-align: left;
+    border: 1px solid var(--border);
+    background: #0f1625;
+    border-radius: 9px;
+    padding: 10px 11px;
+    margin-bottom: 8px;
+    cursor: pointer;
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+    display: block;
+  }
+
+  .step-card:hover {
+    border-color: #4b658f;
+  }
+
+  .step-card.active {
+    border-color: var(--accent);
+    background: rgba(56, 189, 248, 0.1);
+  }
+
+  .step-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .step-num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: #1e2d45;
+    color: #7dd3fc;
+    font-weight: 800;
+    font-size: 11px;
+    flex-shrink: 0;
+  }
+
+  .step-card.active .step-num {
+    background: var(--accent);
+    color: #08101c;
+  }
+
+  .step-title {
+    font-weight: 700;
+    font-size: 12.5px;
+    color: var(--text);
+  }
+
+  .step-body {
+    margin-top: 7px;
+    font-size: 11.5px;
+    color: var(--muted);
+  }
+
+  .step-body ul {
+    padding-left: 18px;
+  }
+
+  .step-body li {
+    margin-bottom: 3px;
+  }
+
+  /* Pinout Table (Clickable for Accessibility!) */
+  table.pin-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 11.5px;
+  }
+
+  table.pin-table th,
+  table.pin-table td {
+    border-bottom: 1px solid var(--border);
+    padding: 8px 6px;
+    text-align: left;
+    vertical-align: middle;
+  }
+
+  table.pin-table th {
+    color: var(--muted);
+    font-size: 10.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+  }
+
+  table.pin-table tbody tr[data-part] {
+    cursor: pointer;
+    transition: background-color 0.12s ease;
+  }
+
+  table.pin-table tbody tr[data-part]:hover,
+  table.pin-table tbody tr[data-part]:focus-visible {
+    background: rgba(56, 189, 248, 0.1);
+    outline: none;
+  }
+
+  .pin-chip {
+    display: inline-block;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    background: rgba(56, 189, 248, 0.15);
+    color: #bae6fd;
+    padding: 2px 6px;
+    border-radius: 5px;
+    font-weight: 700;
+    font-size: 11px;
+    white-space: nowrap;
+  }
+
+  .physics-item {
+    margin-bottom: 8px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid rgba(38, 51, 74, 0.7);
+  }
+
+  .physics-item:last-child {
+    margin-bottom: 0;
+    padding-bottom: 0;
+    border-bottom: none;
+  }
+
+  .physics-item code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 11px;
+  }
+
+  /* Quick Inspect Chips */
+  .parts-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+
+  .part-chip {
+    background: #0f1625;
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 999px;
+    padding: 5px 9px;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+  }
+
+  .part-chip:hover, .part-chip.active {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    color: #bae6fd;
+  }
+
+  /* Code Tab */
+  .code-toolbar {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 8px;
+    flex-wrap: wrap;
+    align-items: center;
+    flex-shrink: 0;
+  }
+
+  .code-mode-label {
+    font-size: 11px;
+    color: var(--muted);
+    margin-left: auto;
+  }
+
+  pre.code-view {
+    flex: 1;
+    min-height: 220px;
+    background: #070b12;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 11px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 11px;
+    line-height: 1.5;
+    color: #dbeafe;
+    overflow: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+    white-space: pre;
+    tab-size: 2;
+  }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    top: calc(var(--header-h) + var(--safe-top) + 12px);
+    left: 50%;
+    transform: translateX(-50%) translateY(-10px);
+    background: #0ea5e9;
+    color: #041320;
+    font-weight: 800;
+    font-size: 12px;
+    padding: 8px 15px;
+    border-radius: 999px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease, transform 0.2s ease;
+    z-index: 99;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
+    max-width: calc(100vw - 24px);
+    text-align: center;
+  }
+
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  /* Mobile Drawer Trigger Button */
+  .mobile-drawer-btn {
+    display: none;
+  }
+
+  /* Coarse Pointer (Touch Devices: Android & iOS) */
+  @media (pointer: coarse) {
+    .btn { min-height: 42px; padding: 8px 12px; }
+    .cam-btn { min-height: 38px; padding: 7px 11px; }
+    .seg-btn { min-height: 38px; }
+    .tab-btn { min-height: 44px; }
+    .inspector-close { width: 34px; height: 34px; }
+    .part-chip { padding: 7px 11px; font-size: 11.5px; }
+    input[type="range"] { height: 34px; }
+    input[type="range"]::-webkit-slider-thumb { width: 26px; height: 26px; margin-top: -10px; }
+    input[type="range"]::-moz-range-thumb { width: 26px; height: 26px; }
+  }
+
+  /* Tablet / Phone Shared */
+  @media (max-width: 900px) {
+    .brand-sub { display: none; }
+    .mobile-drawer-btn { display: inline-flex; }
+    .btn-label-hide-sm { display: none; }
+    .header-actions { gap: 5px; }
+    .badge-group { font-size: 10px; padding: 3px 6px; }
+    .brand-title { font-size: 13px; }
+  }
+
+  /* Phone Portrait: Bottom Sheet so 3D view & controls stay visible together */
+  @media (max-width: 860px) and (orientation: portrait) {
+    .workspace {
+      flex-direction: column;
+    }
+
+    .sidebar {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      width: 100%;
+      height: min(55dvh, 450px);
+      max-height: 86dvh;
+      border-left: none;
+      border-top: 1px solid var(--border-strong);
+      border-radius: 16px 16px 0 0;
+      box-shadow: 0 -14px 40px rgba(0, 0, 0, 0.65);
+      transform: translateY(105%);
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), height 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+      padding-left: var(--safe-left);
+      padding-right: var(--safe-right);
+    }
+
+    .sidebar.open {
+      transform: translateY(0);
+    }
+
+    .sidebar.expanded {
+      height: 82dvh;
+    }
+
+    .sheet-handle-bar {
+      display: flex;
+    }
+
+    .controls-hint {
+      display: none;
+    }
+
+    .cam-bar {
+      bottom: calc(10px + var(--safe-bottom));
+      transition: bottom 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .workspace.sheet-open .cam-bar {
+      bottom: calc(min(55dvh, 450px) + 8px);
+    }
+
+    .workspace.sheet-expanded .cam-bar {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .inspector-card {
+      top: auto;
+      bottom: calc(58px + var(--safe-bottom));
+      right: calc(10px + var(--safe-right));
+      left: calc(10px + var(--safe-left));
+      width: auto;
+      max-width: 380px;
+      margin: 0 auto;
+    }
+
+    .workspace.sheet-open .inspector-card {
+      top: 52px;
+      bottom: auto;
+      max-height: calc(100% - min(55dvh, 450px) - 64px);
+      overflow-y: auto;
+    }
+
+    .workspace.sheet-open .viewport-fallback {
+      padding-top: 54px;
+      padding-bottom: calc(min(55dvh, 450px) + 56px);
+      align-items: center;
+    }
+
+    .workspace.sheet-open .fallback-card {
+      padding: 14px 16px;
+      max-height: 100%;
+      overflow-y: auto;
+    }
+  }
+
+  /* Phone Landscape / Small Tablets: Slide-over Side Drawer */
+  @media (max-width: 960px) and (orientation: landscape), (max-width: 860px) and (max-height: 540px) {
+    .controls-hint {
+      display: none;
+    }
+
+    .sidebar {
+      position: absolute;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      width: min(86vw, 370px);
+      padding-right: var(--safe-right);
+      transform: translateX(102%);
+      transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+      box-shadow: -12px 0 38px rgba(0, 0, 0, 0.65);
+    }
+
+    .sidebar.open {
+      transform: translateX(0);
+    }
+
+    .sheet-handle-bar {
+      display: flex;
+    }
+
+    .sheet-grab-wrap {
+      visibility: hidden;
+    }
+
+    #btn-sheet-expand {
+      display: none;
+    }
+
+    .inspector-card {
+      top: 10px;
+      right: calc(10px + var(--safe-right));
+      width: min(300px, calc(100% - 20px));
+      max-height: calc(100% - 72px);
+      overflow-y: auto;
+    }
+  }
+
+  @media (max-width: 420px) {
+    header { padding-left: calc(8px + var(--safe-left)); padding-right: calc(8px + var(--safe-right)); gap: 6px; }
+    .badge-group { display: none; }
+    .ctrl-grid { grid-template-columns: 1fr 1fr; }
+    .lcd-screen { font-size: 13px; letter-spacing: 1px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand">
+      <span class="badge-group" aria-label="Group D6_3 LJIET">D6_3 • LJIET</span>
+      <div class="brand-text">
+        <h1 class="brand-title">Smart Railway Crossing &amp; Track Guard 3D</h1>
+        <span class="brand-sub">Interactive 45×30 cm Prototype Simulator • Thermal LM35 / Piezo / Hybrid</span>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button type="button" class="btn" id="btn-audio" aria-pressed="false" aria-label="Toggle buzzer sound" title="Toggle Buzzer Sound">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" id="icon-audio"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
+        <span class="btn-label-hide-sm" id="txt-audio">Sound Off</span>
+      </button>
+      <button type="button" class="btn primary" id="btn-share" aria-label="Share current view link" title="Share View">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+        <span class="btn-label-hide-sm">Share</span>
+      </button>
+      <button type="button" class="btn mobile-drawer-btn" id="btn-drawer" aria-expanded="false" aria-controls="sidebar" aria-label="Toggle controls panel">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        <span>Panel</span>
+      </button>
+    </div>
+  </header>
+
+  <div class="workspace" id="workspace">
+    <main class="viewport-wrap" aria-label="Interactive 3D Railway Crossing Simulation">
+      <div id="canvas-container" tabindex="0" role="img" aria-label="3D view of the 45 by 30 centimeter Smart Railway Crossing prototype. Use arrow keys to orbit, plus or minus to zoom, or press R to reset camera. Open the Panel to inspect individual components."></div>
+      <div id="labels-layer" aria-hidden="false"></div>
+
+      <div class="hud-top-left">
+        <div class="state-pill" id="hud-state-pill" role="status" aria-live="polite" aria-atomic="true">
+          <span class="state-dot" aria-hidden="true"></span>
+          <span id="hud-state-text">STATE 4: IDLE — GATE OPEN CLEAR</span>
+        </div>
+      </div>
+
+      <section class="inspector-card" id="inspector-card" aria-label="Component Inspector" aria-live="polite">
+        <div class="inspector-head">
+          <div class="inspector-title" id="insp-title">Component</div>
+          <button type="button" class="inspector-close" id="insp-close" aria-label="Close component inspector">✕</button>
+        </div>
+        <div class="inspector-pin" id="insp-pin">PIN</div>
+        <div class="inspector-desc" id="insp-desc">Description</div>
+        <div class="inspector-viva" id="insp-viva">Viva Tip</div>
+      </section>
+
+      <nav class="cam-bar" aria-label="Camera presets">
+        <div class="cam-scroll" id="cam-scroll">
+          <button type="button" class="cam-btn active" data-cam="iso" aria-pressed="true">Isometric</button>
+          <button type="button" class="cam-btn" data-cam="top" aria-pressed="false">Top</button>
+          <button type="button" class="cam-btn" data-cam="crossing" aria-pressed="false">Gate &amp; Road</button>
+          <button type="button" class="cam-btn" data-cam="pcb" aria-pressed="false">Arduino PCB</button>
+          <button type="button" class="cam-btn" data-cam="lcd" aria-pressed="false">LCD Front</button>
+          <button type="button" class="cam-btn" id="btn-labels" aria-pressed="false" title="Toggle 3D part labels">Labels</button>
+          <button type="button" class="cam-btn" id="btn-cam-reset" title="Reset camera view">Reset View</button>
+        </div>
+        <div class="controls-hint" aria-hidden="true">
+          <span class="hint-mouse">Drag: Orbit • Scroll: Zoom • Right-Drag: Pan • Click part</span>
+          <span class="hint-touch">1-Finger: Orbit • Pinch: Zoom • 2-Finger: Pan • Tap part</span>
+        </div>
+      </nav>
+    </main>
+
+    <div class="drawer-backdrop" id="drawer-backdrop" aria-hidden="true"></div>
+
+    <aside class="sidebar" id="sidebar" aria-label="Simulator Controls and Documentation">
+      <div class="sheet-handle-bar" id="sheet-handle-bar">
+        <button type="button" class="sheet-action-btn" id="btn-sheet-expand" aria-label="Expand controls panel">Expand</button>
+        <div class="sheet-grab-wrap" aria-hidden="true"><span class="sheet-grab"></span></div>
+        <button type="button" class="sheet-action-btn" id="btn-sheet-close" aria-label="Close controls panel">✕ Close</button>
+      </div>
+
+      <div class="tabs" role="tablist" aria-label="Simulator sections">
+        <button type="button" class="tab-btn active" id="tab-btn-sim" role="tab" aria-selected="true" aria-controls="tab-sim" data-tab="sim">Live Sim</button>
+        <button type="button" class="tab-btn" id="tab-btn-steps" role="tab" aria-selected="false" aria-controls="tab-steps" data-tab="steps">Build (6)</button>
+        <button type="button" class="tab-btn" id="tab-btn-pins" role="tab" aria-selected="false" aria-controls="tab-pins" data-tab="pins">Pinout</button>
+        <button type="button" class="tab-btn" id="tab-btn-code" role="tab" aria-selected="false" aria-controls="tab-code" data-tab="code">Code</button>
+      </div>
+
+      <!-- TAB 1: LIVE SIM -->
+      <div class="tab-body active" id="tab-sim" role="tabpanel" aria-labelledby="tab-btn-sim">
+        <div class="section">
+          <div class="section-title">Hardware Mode</div>
+          <div class="seg-group" id="mode-selector" role="group" aria-label="Hardware sensor mode">
+            <button type="button" class="seg-btn active" data-mode="thermal" aria-pressed="true">Thermal LM35</button>
+            <button type="button" class="seg-btn" data-mode="piezo" aria-pressed="false">Piezo Only</button>
+            <button type="button" class="seg-btn" data-mode="hybrid" aria-pressed="false">Hybrid Both</button>
+          </div>
+          <div id="piezo-hw-wrap" style="margin-top:9px; display:none;">
+            <div class="section-title" style="margin-bottom:5px;">Piezo Hardware Type</div>
+            <div class="seg-group two" id="piezo-type-selector" role="group" aria-label="Piezo hardware variant">
+              <button type="button" class="seg-btn active" data-ptype="disc" aria-pressed="true">27mm Disc + PCB</button>
+              <button type="button" class="seg-btn" data-ptype="sw420" aria-pressed="false">SW-420 Module</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="section">
+          <div class="section-title">
+            <span>Live 16×2 I2C LCD (0x27)</span>
+            <span id="lcd-mode-badge" style="color:var(--accent); font-family:ui-monospace, monospace;">1.1V AREF</span>
+          </div>
+          <div class="lcd-bezel">
+            <div class="lcd-screen" id="hud-lcd" role="status" aria-label="Simulated LCD display">GATE:OPEN CLEAR 
+T:28.5C D:&gt;99cm </div>
+          </div>
+          <div class="metric-grid">
+            <div class="metric-box">
+              <div class="metric-lbl">Servo Gate</div>
+              <div class="metric-val" id="m-servo" style="color:#7dd3fc;">0°</div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-lbl">HC-SR04</div>
+              <div class="metric-val" id="m-dist" style="color:#86efac;">&gt;99 cm</div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-lbl" id="m-third-lbl">LM35 Temp</div>
+              <div class="metric-val" id="m-third-val" style="color:#fcd34d;">28.5°C</div>
+            </div>
+          </div>
+          <div style="display:flex; justify-content:space-between; font-size:11px; color:var(--muted); margin-top:8px;">
+            <span>Gate Hold Timer (4.5s after IR clears)</span>
+            <span id="m-hold-txt" style="font-family:ui-monospace, monospace; font-variant-numeric:tabular-nums;">0.0 s</span>
+          </div>
+          <div class="hold-bar-wrap" role="progressbar" aria-label="Gate hold timer remaining" aria-valuemin="0" aria-valuemax="4.5" aria-valuenow="0" id="m-hold-prog">
+            <div class="hold-bar-fill" id="m-hold-bar"></div>
+          </div>
+        </div>
+
+        <div class="section">
+          <div class="section-title">Interactive Triggers</div>
+          <div class="ctrl-grid">
+            <button type="button" class="btn primary" id="btn-train-run">Dispatch Train</button>
+            <button type="button" class="btn" id="btn-train-loop" aria-pressed="false">Loop: OFF</button>
+            <button type="button" class="btn amber" id="btn-car-stuck" aria-pressed="false">Car on Track: OFF</button>
+            <button type="button" class="btn" id="btn-reset-all">Reset Sim</button>
+          </div>
+
+          <div class="slider-row" id="ctrl-thermal-box">
+            <div class="slider-head">
+              <label for="slider-temp">Steel Rail Temp (40°C / 38°C hyst.)</label>
+              <strong id="lbl-temp-slider" style="color:#fcd34d; font-variant-numeric:tabular-nums;">28.5°C</strong>
+            </div>
+            <input type="range" id="slider-temp" min="22" max="55" step="0.5" value="28.5">
+            <div class="ctrl-grid" style="margin-top:6px;">
+              <button type="button" class="btn danger" id="btn-warm-spoon">Warm Spoon (44°C)</button>
+              <button type="button" class="btn success" id="btn-cool-rail">Cool Rail (28°C)</button>
+            </div>
+          </div>
+
+          <div class="slider-row" id="ctrl-piezo-box" style="display:none;">
+            <div class="slider-head">
+              <span>Piezo Track Shock / Fracture</span>
+              <strong id="lbl-piezo-val" style="color:#c4b5fd; font-variant-numeric:tabular-nums;">0.00 V</strong>
+            </div>
+            <div class="ctrl-grid" style="margin-top:4px;">
+              <button type="button" class="btn danger" id="btn-piezo-shock">Trigger Impact</button>
+              <button type="button" class="btn" id="btn-piezo-clear">Clear Latch</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="section">
+          <div class="section-title">
+            <span>Live Telemetry Scope</span>
+            <span class="scope-legend" id="scope-legend">
+              <span style="color:#fcd34d;">● Temp</span>
+              <span style="color:#38bdf8;">● Dist</span>
+            </span>
+          </div>
+          <div class="scope-wrap">
+            <canvas id="scope-canvas" aria-label="Real-time telemetry graph showing temperature or piezo voltage and ultrasonic distance"></canvas>
+          </div>
+        </div>
+
+        <div class="section">
+          <div class="section-title">Quick Inspect Parts</div>
+          <div class="parts-chips" id="quick-parts-chips"></div>
+        </div>
+      </div>
+
+      <!-- TAB 2: BUILD STEPS -->
+      <div class="tab-body" id="tab-steps" role="tabpanel" aria-labelledby="tab-btn-steps" hidden>
+        <p style="font-size:11.5px; color:var(--muted); margin-bottom:10px;">
+          Select any build stage to highlight those exact parts on the 3D board and focus the camera.
+        </p>
+        <div id="steps-container"></div>
+      </div>
+
+      <!-- TAB 3: PINOUT -->
+      <div class="tab-body" id="tab-pins" role="tabpanel" aria-labelledby="tab-btn-pins" hidden>
+        <div class="section">
+          <div class="section-title">
+            <span>Locked Arduino UNO R3 Pinout</span>
+            <span style="font-size:10px; text-transform:none; letter-spacing:0;">Tap row to locate</span>
+          </div>
+          <table class="pin-table" id="pinout-table-body"></table>
+        </div>
+        <div class="section" id="physics-formula-box">
+          <div class="section-title">Key Viva Physics &amp; Calibration</div>
+          <div style="font-size:11.5px; color:var(--text);">
+            <div class="physics-item">
+              <strong>1. LM35 + 1.1V Internal Reference:</strong><br>
+              <code style="color:#7dd3fc;">V_mV = avgADC × (1100 / 1024) ≈ 1.074 mV/step</code><br>
+              <code style="color:#7dd3fc;">Temp (°C) = V_mV / 10.0</code> (~4.5× finer resolution &amp; immune to 5V servo rail sag).
+            </div>
+            <div class="physics-item">
+              <strong>2. Thermal Steel Rail Buckling:</strong><br>
+              <code style="color:#fcd34d;">ΔL = α · L₀ · ΔT</code> (Steel α = 1.2×10⁻⁵ /°C → 100 m rail expands 3.6 cm at ΔT = 30°C).
+            </div>
+            <div class="physics-item">
+              <strong>3. Ultrasonic Echo Time-of-Flight:</strong><br>
+              <code style="color:#86efac;">d = (duration_µs × 0.0343) / 2</code> (3-sample median filter rejects stray bounces).
+            </div>
+            <div class="physics-item">
+              <strong>4. Bare 27mm Piezo Protection (if used):</strong><br>
+              Parallel <code>1 MΩ</code> bleeder + <code>5.1V Zener</code> clamp + series <code>10 kΩ</code> protects UNO analog pin from &gt;5V impact spikes.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 4: ARDUINO CODE -->
+      <div class="tab-body" id="tab-code" role="tabpanel" aria-labelledby="tab-btn-code" hidden>
+        <div class="code-toolbar">
+          <button type="button" class="btn primary" id="btn-copy-code">Copy Code</button>
+          <button type="button" class="btn" id="btn-dl-ino">Download .ino</button>
+          <span id="code-mode-label" class="code-mode-label">Thermal LM35 (1.1V Ref)</span>
+        </div>
+        <pre class="code-view" id="code-display" tabindex="0" aria-label="Arduino sketch source code"></pre>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite">Copied!</div>
+
+<!-- Resilient Three.js r128 UMD loader (works offline for UI + retries cleanly) -->
+<script>
+(function loadThree() {
+  const cdns = [
+    "https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js",
+    "https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js",
+    "https://unpkg.com/three@0.128.0/build/three.min.js"
+  ];
+  let idx = 0;
+
+  function showFallback(message) {
+    const container = document.getElementById("canvas-container");
+    if (!container) return;
+    const wrap = document.createElement("div");
+    wrap.className = "viewport-fallback";
+    wrap.innerHTML =
+      '<div class="fallback-card">' +
+      '<h2>3D Renderer Unavailable</h2>' +
+      '<p>' + message + '</p>' +
+      '<button type="button" class="btn primary" id="btn-retry-3d">Retry Loading 3D</button>' +
+      '</div>';
+    container.innerHTML = "";
+    container.appendChild(wrap);
+    document.getElementById("btn-retry-3d").addEventListener("click", () => {
+      wrap.remove();
+      idx = 0;
+      tryNext();
+    });
+  }
+
+  function tryNext() {
+    if (typeof THREE !== "undefined") {
+      window.initD63App(false);
+      return;
+    }
+    if (idx >= cdns.length) {
+      showFallback("Could not load Three.js from CDN. Connect to the internet to render the 3D scene — Live LCD, Scope, Pinout, Build Guide, and Arduino Code still work offline.");
+      window.initD63App(true);
+      return;
+    }
+    const s = document.createElement("script");
+    s.src = cdns[idx++];
+    s.async = true;
+    s.onload = () => window.initD63App(false);
+    s.onerror = () => {
+      s.remove();
+      tryNext();
+    };
+    document.head.appendChild(s);
+  }
+  tryNext();
+})();
+</script>
+
+<script>
+(function() {
+  let initialized = false;
+  let threeReady = false;
+
+  window.initD63App = function(no3d) {
+    // Allow retrying 3D init later if offline fallback fired first
+    if (initialized) {
+      if (!no3d && !threeReady && window.__enable3D) {
+        threeReady = true;
+        window.__enable3D();
+      }
+      return;
+    }
+    initialized = true;
+    threeReady = !no3d;
+
+    const isCoarsePointer = window.matchMedia && window.matchMedia("(pointer: coarse)").matches;
+    const isSmallViewport = () => window.innerWidth <= 860;
+    const isPortraitPhone = () => window.innerWidth <= 860 && window.innerHeight > window.innerWidth;
+    const prefersReducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    // ===== STATE =====
+    const params = new URLSearchParams(window.location.search);
+    const validModes = ["thermal", "piezo", "hybrid"];
+    const appState = {
+      mode: validModes.includes(params.get("mode")) ? params.get("mode") : "thermal",
+      piezoType: params.get("sensor") === "sw420" ? "sw420" : "disc",
+      trainActiveRun: false,
+      trainLoop: false,
+      trainX: -24,
+      irTriggered: false,
+      lastTrainSeenMs: -99999,
+      gateHoldRemainingMs: 0,
+      carStuck: false,
+      railTempC: 28.5,
+      overheatActive: false,
+      piezoVoltage: 0.0,
+      piezoShockActive: false,
+      piezoShockEndMs: 0,
+      servoAngle: 0,
+      targetAngle: 0,
+      roadDistCm: 999.0,
+      systemState: "IDLE",
+      audioOn: false,
+      activeStep: -1,
+      activeInspPart: null,
+      showLabels: false,
+      beepOn: false,
+      lastBeepToggle: 0
+    };
+
+    // ===== CACHED DOM REFS (avoids per-frame lookups on mobile) =====
+    const domRefs = {
+      workspace: document.getElementById("workspace"),
+      sidebar: document.getElementById("sidebar"),
+      backdrop: document.getElementById("drawer-backdrop"),
+      btnDrawer: document.getElementById("btn-drawer"),
+      btnSheetExpand: document.getElementById("btn-sheet-expand"),
+      btnSheetClose: document.getElementById("btn-sheet-close"),
+      hudPill: document.getElementById("hud-state-pill"),
+      hudPillText: document.getElementById("hud-state-text"),
+      hudLcd: document.getElementById("hud-lcd"),
+      mServo: document.getElementById("m-servo"),
+      mDist: document.getElementById("m-dist"),
+      mThirdLbl: document.getElementById("m-third-lbl"),
+      mThirdVal: document.getElementById("m-third-val"),
+      mHoldTxt: document.getElementById("m-hold-txt"),
+      mHoldBar: document.getElementById("m-hold-bar"),
+      mHoldProg: document.getElementById("m-hold-prog"),
+      lblTempSlider: document.getElementById("lbl-temp-slider"),
+      lblPiezoVal: document.getElementById("lbl-piezo-val"),
+      tempSlider: document.getElementById("slider-temp"),
+      inspCard: document.getElementById("inspector-card"),
+      inspTitle: document.getElementById("insp-title"),
+      inspPin: document.getElementById("insp-pin"),
+      inspDesc: document.getElementById("insp-desc"),
+      inspViva: document.getElementById("insp-viva"),
+      labelsLayer: document.getElementById("labels-layer"),
+      toast: document.getElementById("toast"),
+      scopeCanvas: document.getElementById("scope-canvas"),
+      scopeLegend: document.getElementById("scope-legend"),
+      lcdModeBadge: document.getElementById("lcd-mode-badge"),
+      btnAudio: document.getElementById("btn-audio"),
+      txtAudio: document.getElementById("txt-audio"),
+      iconAudio: document.getElementById("icon-audio"),
+      btnLoop: document.getElementById("btn-train-loop"),
+      btnCar: document.getElementById("btn-car-stuck"),
+      btnLabels: document.getElementById("btn-labels")
+    };
+
+    // Dirty-checking cache for HUD updates
+    const uiCache = {
+      l0: "", l1: "",
+      pillText: "", pillClass: "",
+      servo: "", dist: "", third: "",
+      holdTxt: "", holdPct: -1, piezoTxt: ""
+    };
+
+    // ===== AUDIO ENGINE (iOS/Android Safe Web Audio) =====
+    let audioCtx = null, osc = null, gainNode = null;
+    function ensureAudio() {
+      try {
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return;
+          audioCtx = new AC();
+          osc = audioCtx.createOscillator();
+          gainNode = audioCtx.createGain();
+          osc.type = "square";
+          osc.frequency.value = 1800;
+          gainNode.gain.value = 0;
+          osc.connect(gainNode);
+          gainNode.connect(audioCtx.destination);
+          osc.start();
+        }
+        if (audioCtx.state === "suspended" || audioCtx.state === "interrupted") {
+          audioCtx.resume().catch(() => {});
+        }
+      } catch (e) {
+        // Ignore audio errors on restricted webviews
+      }
+    }
+    function setSound(on, freq) {
+      if (!audioCtx || !gainNode || !osc) return;
+      if (!appState.audioOn || document.hidden) {
+        gainNode.gain.setTargetAtTime(0, audioCtx.currentTime, 0.015);
+        return;
+      }
+      if (audioCtx.state === "suspended" || audioCtx.state === "interrupted") return;
+      osc.frequency.setTargetAtTime(freq || 1800, audioCtx.currentTime, 0.015);
+      gainNode.gain.setTargetAtTime(on ? 0.032 : 0, audioCtx.currentTime, 0.015);
+    }
+
+    // ===== TOAST =====
+    let toastTimer = null;
+    function showToast(msg) {
+      domRefs.toast.textContent = msg;
+      domRefs.toast.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => domRefs.toast.classList.remove("show"), 2600);
+    }
+
+    // ===== COMPONENT METADATA =====
+    const PARTS_INFO = {
+      arduino: {
+        short: "UNO R3",
+        title: "Arduino UNO R3 (ATmega328P)",
+        pin: "1.1V Internal AREF • 9V DC Jack",
+        desc: "Main controller running the non-blocking 4-state safety priority tree. Plugs into female Berg headers on the Zero-PCB (never soldered directly).",
+        viva: "Viva Tip: Power via the 9V 1A barrel jack on demo day so SG90 servo current spikes don't reset the board."
+      },
+      zeropcb: {
+        short: "Zero-PCB",
+        title: "9×15 cm Soldered Zero-PCB",
+        pin: "5V Bus + GND Bus + 2× 220Ω Resistors",
+        desc: "Replaces the breadboard for final evaluation. Elevated on 4× M3 nylon standoffs with female/male Berg headers and 22 AWG hookup buses.",
+        viva: "Viva Tip: Always run a multimeter continuity beep check between 5V and GND BEFORE plugging in the UNO."
+      },
+      ir: {
+        short: "IR Sensor",
+        title: "IR Obstacle Avoidance Sensor",
+        pin: "OUT → D2 (Active LOW, 60ms debounce)",
+        desc: "Mounted 15 cm upstream beside the track. Detects incoming train and triggers the 4.5-second GATE_HOLD_MS safety timer.",
+        viva: "Viva Tip: Add a 1 cm black paper hood around the LEDs if bright lab tube lights cause false triggers."
+      },
+      ultrasonic: {
+        short: "HC-SR04",
+        title: "HC-SR04 Ultrasonic Sensor",
+        pin: "TRIG → D9 • ECHO → D10",
+        desc: "Measures road clearance using d = (t × 0.0343) / 2 with a 3-sample median filter and 25 ms timeout. Flags CAR STUCK if < 15 cm.",
+        viva: "Viva Tip: 3-sample median filtering discards random single-frame echo glitches without slowing detection."
+      },
+      lm35: {
+        short: "LM35",
+        title: "LM35 Precision Temperature Sensor",
+        pin: "Vout → A0 (1.1V Ref • 10 mV/°C)",
+        desc: "Pressed flat against the steel rail strip with PVC tape insulating its 3 bare legs. Uses 5-sample moving average and 40°C/38°C hysteresis.",
+        viva: "Viva Tip: Flat face toward you → Left=5V, Middle=A0, Right=GND. Swapping 5V & GND burns it out in 3 seconds."
+      },
+      piezo: {
+        short: "Piezo",
+        title: "Piezoelectric Track Sensor",
+        pin: "Disc → A1 (Prot. PCB) / SW-420 → D3",
+        desc: "Detects abnormal rail impact, track fracture vibrations, or heavy rolling shock. 27mm brass disc uses 1MΩ + 10kΩ + 5.1V Zener clamp.",
+        viva: "Viva Tip: A bare piezo disc can spike above 15V if tapped hard—the 5.1V Zener diode protects the UNO ADC."
+      },
+      servo: {
+        short: "SG90 Gate",
+        title: "SG90 Micro Servo & Crossing Gate",
+        pin: "Signal (Orange) → D6 (PWM)",
+        desc: "Smoothly sweeps the craft-stick barrier arm between 0° (OPEN) and 90° (CLOSED) in 3° steps every 12 ms to prevent voltage brownout.",
+        viva: "Viva Tip: Keep the barrier arm ultra-light so the plastic gears don't stall or draw excess current."
+      },
+      lcd: {
+        short: "16×2 LCD",
+        title: "16×2 I2C LCD Module (PCF8574)",
+        pin: "SDA → A4 • SCL → A5 (Addr 0x27)",
+        desc: "Displays live state, rail temperature/shock, and ultrasonic distance. Uses row caching to avoid I2C flicker and exact 16-char padding.",
+        viva: "Viva Tip: If backlight is ON with no text, adjust the rear blue contrast screw or switch 0x27 to 0x3F."
+      },
+      signals: {
+        short: "Signals",
+        title: "Crossing Signal Mast (Red & Green LEDs)",
+        pin: "Red → D4 (220Ω) • Green → D5 (220Ω)",
+        desc: "Green LED indicates clear safe crossing; Red LED lights on train approach, stalled vehicle danger, or rail overheat/shock lock.",
+        viva: "Viva Tip: 220Ω resistors limit LED current to ~13.6 mA—well under Arduino's 20 mA recommended pin limit."
+      },
+      buzzer: {
+        short: "Buzzer",
+        title: "5V Active Piezo Buzzer",
+        pin: "(+) → D7 • (–) → GND",
+        desc: "Pulses every 250 ms during normal train approach and switches to continuous high-priority alarm for CAR STUCK or RAIL HEAT/SHOCK.",
+        viva: "Viva Tip: Active buzzers use digitalWrite(HIGH/LOW); only passive buzzers need tone()."
+      },
+      rails: {
+        short: "Steel Rails",
+        title: "30 cm Stainless Steel Ruler Rails",
+        pin: "Thermal Conductive Track Section",
+        desc: "Two real steel rulers mounted on craft-stick sleepers simulate thermal steel expansion (ΔL = α·L₀·ΔT) when warmed with a spoon/lighter.",
+        viva: "Viva Tip: Always wrap the LM35 pins with PVC electrical tape so the steel ruler cannot short 5V to GND."
+      },
+      train: {
+        short: "Train",
+        title: "Miniature Toy Train",
+        pin: "Triggers IR Sensor (D2)",
+        desc: "Passes the upstream IR sensor 15 cm before the crossing. Gate stays locked for 4.5s after the tail clears the IR beam.",
+        viva: "Viva Tip: Time your real toy train with a stopwatch and tune GATE_HOLD_MS so the gate never opens early."
+      },
+      car: {
+        short: "Car",
+        title: "Miniature Toy Vehicle",
+        pin: "Detected by HC-SR04 (< 15 cm)",
+        desc: "Simulates a vehicle stalled on the level crossing. Combined with an incoming train, elevates priority to DANGER:CAR STUCK.",
+        viva: "Viva Tip: Closing the barrier during CAR STUCK blocks additional cars from piling into the danger zone."
+      }
+    };
+
+    const BUILD_STEPS = [
+      {
+        title: "1. Breadboard Bench Test (One-by-One)",
+        cam: "pcb", parts: ["arduino", "ir", "ultrasonic", "lm35", "lcd"],
+        bullets: [
+          "Install Arduino IDE + CH340 driver + LiquidCrystal I2C (v1.1.2 by Frank de Brabander).",
+          "Test I2C LCD address (0x27 or 0x3F), IR pot (~4 cm), HC-SR04 ruler check, and LM35 room temp.",
+          "Calibrate INTERNAL_REF_MV by measuring AREF-to-GND with your multimeter (1.0V–1.2V)."
+        ]
+      },
+      {
+        title: "2. Zero-PCB Soldering & Cold Continuity",
+        cam: "pcb", parts: ["zeropcb", "arduino", "buzzer"],
+        bullets: [
+          "Solder female Berg sockets for Arduino UNO + male Berg pins along red 5V and black GND rails.",
+          "Solder two 220Ω resistors in series with D4 (Red LED) and D5 (Green LED) + optional piezo Zener clamp.",
+          "STOP & TEST: Multimeter continuity probe across 5V & GND must stay SILENT before plugging UNO in."
+        ]
+      },
+      {
+        title: "3. Sunboard Base, Road & Steel Rails",
+        cam: "top", parts: ["rails"],
+        bullets: [
+          "Cut 5 mm sunboard to 45×30 cm; lay black road strip (10 cm wide) perpendicular to track.",
+          "Glue craft-stick sleepers and mount the two 30 cm stainless steel rulers parallel at track gauge.",
+          "Mount the soldered Zero-PCB visibly on 4× M3 nylon standoffs in the back-right quadrant."
+        ]
+      },
+      {
+        title: "4. Mount Sensors, Servo Gate & LCD",
+        cam: "crossing", parts: ["ir", "ultrasonic", "servo", "lm35", "piezo", "signals", "lcd"],
+        bullets: [
+          "Mount IR sensor 15 cm upstream; mount HC-SR04 at car bumper height facing across the road.",
+          "Wrap LM35 legs with black PVC tape before pressing flat against the steel rail strip.",
+          "Attach lightweight craft-stick barrier arm to SG90 servo; angle 16×2 LCD upright at front edge."
+        ]
+      },
+      {
+        title: "5. Tidy Wiring & 9V Barrel Power",
+        cam: "iso", parts: ["zeropcb", "arduino", "servo", "lcd"],
+        bullets: [
+          "Route DuPont jumper wires neatly with mini zip ties; double-check all locked pins (D2–D10, A0/A4/A5).",
+          "Switch from USB to 9V 1A DC barrel adapter so servo sweeps never dim the LCD or reboot the UNO."
+        ]
+      },
+      {
+        title: "6. 10-Cycle Stress Test & Viva Pitch",
+        cam: "lcd", parts: ["train", "car", "lcd", "servo", "signals"],
+        bullets: [
+          "Run 10 back-to-back train + car + warm-spoon heat cycles; verify automatic recovery to GATE:OPEN CLEAR.",
+          "Confirm Vency's 5 Physics trial logs use the 1.1V ADC math (1100/1024) and rehearse the 2-min squad pitch."
+        ]
+      }
+    ];
+
+    // ===== ARDUINO CODE TEMPLATES =====
+    function getArduinoCode() {
+      if (appState.mode === "thermal") {
+        return `// GROUP D6_3 — SMART RAILWAY CROSSING & THERMAL TRACK GUARD
+// Mode: Thermal LM35 (1.1V Internal Ref, Non-Blocking, Hysteresis 40C/38C)
+#include <Wire.h>
+#include <LiquidCrystal_I2C.h>
+#include <Servo.h>
+
+const uint8_t IR_SENSOR_PIN = 2;   // IR Obstacle Sensor OUT (Active LOW)
+const uint8_t RED_LED_PIN   = 4;   // Red LED (via 220 Ohm)
+const uint8_t GREEN_LED_PIN = 5;   // Green LED (via 220 Ohm)
+const uint8_t SERVO_PIN     = 6;   // SG90 Servo Signal
+const uint8_t BUZZER_PIN    = 7;   // Active Piezo Buzzer (+)
+const uint8_t TRIG_PIN      = 9;   // HC-SR04 Trig
+const uint8_t ECHO_PIN      = 10;  // HC-SR04 Echo
+const uint8_t LM35_PIN      = A0;  // LM35 Vout (Middle pin)
+
+const uint8_t LCD_ADDRESS        = 0x27;   // Use 0x3F if blank
+const float   INTERNAL_REF_MV    = 1100.0f; // Measure AREF-GND with multimeter
+const float   TEMP_TRIGGER_C     = 40.0f;
+const float   TEMP_CLEAR_C       = 38.0f;
+const float   OBSTACLE_DIST_CM   = 15.0f;
+const unsigned long GATE_HOLD_MS = 4500UL;
+const int GATE_OPEN_ANGLE = 0, GATE_CLOSE_ANGLE = 90;
+
+LiquidCrystal_I2C lcd(LCD_ADDRESS, 16, 2);
+Servo gateServo;
+int currentGateAngle = 0, tempSamples[5] = {0};
+uint8_t tempIdx = 0, distIdx = 0;
+long tempSum = 0;
+float distSamples[3] = {999, 999, 999}, roadDistCm = 999, railTempC = 25;
+bool overheatActive = false, irCand = false, trainSeen = false, beepState = false;
+unsigned long lastServoMs = 0, irCandMs = 0, lastTrainMs = 0, lastUsMs = 0, lastTempMs = 0, lastBeepMs = 0;
+char lastRows[2][17] = {"", ""};
+
+float median3(float a, float b, float c) {
+  if ((a >= b && a <= c) || (a >= c && a <= b)) return a;
+  if ((b >= a && b <= c) || (b >= c && b <= a)) return b;
+  return c;
+}
+void writeRow(uint8_t r, const char* txt) {
+  char buf[17]; snprintf(buf, sizeof(buf), "%-16.16s", txt);
+  if (strncmp(lastRows[r], buf, 16) == 0) return;
+  memcpy(lastRows[r], buf, 17); lcd.setCursor(0, r); lcd.print(buf);
+}
+
+void setup() {
+  Serial.begin(9600);
+  pinMode(IR_SENSOR_PIN, INPUT_PULLUP);
+  pinMode(RED_LED_PIN, OUTPUT); pinMode(GREEN_LED_PIN, OUTPUT);
+  pinMode(BUZZER_PIN, OUTPUT);  pinMode(TRIG_PIN, OUTPUT); pinMode(ECHO_PIN, INPUT);
+  analogReference(INTERNAL);
+  analogRead(LM35_PIN); delay(25); // Let 1.1V AREF capacitor settle
+  for (int i = 0; i < 5; i++) { tempSamples[i] = analogRead(LM35_PIN); tempSum += tempSamples[i]; delay(5); }
+  railTempC = ((tempSum / 5.0f) * (INTERNAL_REF_MV / 1024.0f)) / 10.0f;
+  gateServo.attach(SERVO_PIN); gateServo.write(GATE_OPEN_ANGLE);
+  digitalWrite(GREEN_LED_PIN, HIGH);
+  lcd.init(); lcd.backlight();
+  writeRow(0, "SMART RAIL GUARD"); writeRow(1, "System Ready...");
+  delay(1500); lcd.clear(); lastRows[0][0] = lastRows[1][0] = 0;
+}
+
+void loop() {
+  unsigned long now = millis();
+  // 1. Debounced IR (60ms) + 4.5s Hold Timer
+  bool rawLow = (digitalRead(IR_SENSOR_PIN) == LOW);
+  if (rawLow) { if (!irCand) { irCand = true; irCandMs = now; } } else irCand = false;
+  bool irDet = irCand && (now - irCandMs >= 60UL);
+  if (irDet) { lastTrainMs = now; trainSeen = true; }
+  bool trainActive = irDet || (trainSeen && (now - lastTrainMs < GATE_HOLD_MS));
+
+  // 2. Ultrasonic 3-Sample Median
+  if (now - lastUsMs >= 65UL) {
+    lastUsMs = now;
+    digitalWrite(TRIG_PIN, LOW); delayMicroseconds(2);
+    digitalWrite(TRIG_PIN, HIGH); delayMicroseconds(10); digitalWrite(TRIG_PIN, LOW);
+    unsigned long dur = pulseIn(ECHO_PIN, HIGH, 25000UL);
+    distSamples[distIdx] = (dur == 0) ? 999.0f : (dur * 0.0343f) / 2.0f;
+    distIdx = (distIdx + 1) % 3;
+    roadDistCm = median3(distSamples[0], distSamples[1], distSamples[2]);
+  }
+
+  // 3. LM35 5-Sample Moving Average + Hysteresis
+  if (now - lastTempMs >= 50UL) {
+    lastTempMs = now;
+    int raw = analogRead(LM35_PIN);
+    tempSum = tempSum - tempSamples[tempIdx] + raw;
+    tempSamples[tempIdx] = raw; tempIdx = (tempIdx + 1) % 5;
+    railTempC = ((tempSum / 5.0f) * (INTERNAL_REF_MV / 1024.0f)) / 10.0f;
+  }
+  if (railTempC >= TEMP_TRIGGER_C) overheatActive = true;
+  else if (railTempC <= TEMP_CLEAR_C) overheatActive = false;
+
+  // 4. Priority Tree
+  int target = GATE_OPEN_ANGLE;
+  bool red = false, green = true;
+  int alarm = 0; // 0=off, 1=pulse, 2=continuous
+  char r0[17], r1[17];
+  int t10 = (int)(railTempC * 10.0f + 0.5f);
+
+  if (overheatActive) {
+    target = GATE_CLOSE_ANGLE; red = true; green = false; alarm = 2;
+    snprintf(r0, 17, "ALERT:RAIL HEAT!");
+    snprintf(r1, 17, "Temp: %d.%d C", t10 / 10, t10 % 10);
+  } else if (trainActive && roadDistCm < OBSTACLE_DIST_CM) {
+    target = GATE_CLOSE_ANGLE; red = true; green = false; alarm = 2;
+    snprintf(r0, 17, "DANGER:CAR STUCK");
+    snprintf(r1, 17, "Dist:%2dcm ALERT!", (int)(roadDistCm + 0.5f));
+  } else if (trainActive) {
+    target = GATE_CLOSE_ANGLE; red = true; green = false; alarm = 1;
+    snprintf(r0, 17, "GATE: CLOSED"); snprintf(r1, 17, "TRAIN COMING!");
+  } else {
+    snprintf(r0, 17, roadDistCm < OBSTACLE_DIST_CM ? "GATE:OPEN (BUSY)" : "GATE:OPEN CLEAR");
+    if (roadDistCm > 99) snprintf(r1, 17, "T:%d.%dC D:>99cm", t10 / 10, t10 % 10);
+    else snprintf(r1, 17, "T:%d.%dC D:%2dcm", t10 / 10, t10 % 10, (int)(roadDistCm + 0.5f));
+  }
+
+  digitalWrite(RED_LED_PIN, red); digitalWrite(GREEN_LED_PIN, green);
+  if (currentGateAngle != target && now - lastServoMs >= 12UL) {
+    lastServoMs = now;
+    currentGateAngle += (currentGateAngle < target) ? 3 : -3;
+    gateServo.write(constrain(currentGateAngle, 0, 90));
+  }
+  if (alarm == 2) digitalWrite(BUZZER_PIN, HIGH);
+  else if (alarm == 1) {
+    if (now - lastBeepMs >= 250UL) { lastBeepMs = now; beepState = !beepState; }
+    digitalWrite(BUZZER_PIN, beepState);
+  } else digitalWrite(BUZZER_PIN, LOW);
+
+  writeRow(0, r0); writeRow(1, r1);
+}`;
+      } else if (appState.mode === "piezo") {
+        const isDisc = appState.piezoType === "disc";
+        return `// GROUP D6_3 — PIEZOELECTRIC TRACK GUARD (ALTERNATIVE BUILD)
+// Hardware: ${isDisc ? "27mm Brass Piezo Disc on A1 (1M + 10k + 5.1V Zener)" : "SW-420 Vibration Module on D3"}
+#include <Wire.h>
+#include <LiquidCrystal_I2C.h>
+#include <Servo.h>
+
+const uint8_t IR_SENSOR_PIN = 2;   // IR Obstacle Sensor OUT (Active LOW)
+const uint8_t PIEZO_DIG_PIN = 3;   // SW-420 DO pin
+const uint8_t RED_LED_PIN   = 4;
+const uint8_t GREEN_LED_PIN = 5;
+const uint8_t SERVO_PIN     = 6;
+const uint8_t BUZZER_PIN    = 7;
+const uint8_t TRIG_PIN      = 9;
+const uint8_t ECHO_PIN      = 10;
+const uint8_t PIEZO_ANA_PIN = A1;  // 27mm Disc + Protection PCB
+
+const bool USE_ANALOG_DISC        = ${isDisc ? "true" : "false"};
+const int  PIEZO_THRESHOLD_ADC    = 180;    // ~0.88V shock spike (5V ref)
+const unsigned long SHOCK_HOLD_MS = 5000UL; // Lock gate 5s on track shock
+const unsigned long GATE_HOLD_MS  = 4500UL;
+
+LiquidCrystal_I2C lcd(0x27, 16, 2);
+Servo gateServo;
+int gateAngle = 0;
+uint8_t distIdx = 0;
+float distSamples[3] = {999, 999, 999}, roadDistCm = 999.0f;
+unsigned long irCandMs = 0, lastTrainMs = 0, lastShockMs = 0, lastServoMs = 0, lastUsMs = 0, lastBeepMs = 0;
+bool irCand = false, trainSeen = false, shockSeen = false, beepState = false;
+char lastRows[2][17] = {"", ""};
+
+float median3(float a, float b, float c) {
+  if ((a >= b && a <= c) || (a >= c && a <= b)) return a;
+  if ((b >= a && b <= c) || (b >= c && b <= a)) return b;
+  return c;
+}
+void writeRow(uint8_t r, const char* txt) {
+  char buf[17]; snprintf(buf, sizeof(buf), "%-16.16s", txt);
+  if (strncmp(lastRows[r], buf, 16) == 0) return;
+  memcpy(lastRows[r], buf, 17); lcd.setCursor(0, r); lcd.print(buf);
+}
+
+void setup() {
+  Serial.begin(9600);
+  pinMode(IR_SENSOR_PIN, INPUT_PULLUP);
+  pinMode(PIEZO_DIG_PIN, INPUT);
+  pinMode(RED_LED_PIN, OUTPUT); pinMode(GREEN_LED_PIN, OUTPUT);
+  pinMode(BUZZER_PIN, OUTPUT);  pinMode(TRIG_PIN, OUTPUT); pinMode(ECHO_PIN, INPUT);
+  gateServo.attach(SERVO_PIN); gateServo.write(0);
+  digitalWrite(GREEN_LED_PIN, HIGH);
+  lcd.init(); lcd.backlight();
+  writeRow(0, "PIEZO RAIL GUARD"); writeRow(1, "System Ready...");
+  delay(1500); lcd.clear(); lastRows[0][0] = lastRows[1][0] = 0;
+}
+
+void loop() {
+  unsigned long now = millis();
+  // 1. Debounced IR (60ms) + 4.5s Hold Timer
+  bool rawLow = (digitalRead(IR_SENSOR_PIN) == LOW);
+  if (rawLow) { if (!irCand) { irCand = true; irCandMs = now; } } else irCand = false;
+  bool irDet = irCand && (now - irCandMs >= 60UL);
+  if (irDet) { lastTrainMs = now; trainSeen = true; }
+  bool trainActive = irDet || (trainSeen && (now - lastTrainMs < GATE_HOLD_MS));
+
+  // 2. Piezo Shock Detection + 5s Latch
+  bool shockHit = USE_ANALOG_DISC ? (analogRead(PIEZO_ANA_PIN) >= PIEZO_THRESHOLD_ADC)
+                                  : (digitalRead(PIEZO_DIG_PIN) == HIGH);
+  if (shockHit) { lastShockMs = now; shockSeen = true; }
+  bool shockActive = shockSeen && (now - lastShockMs < SHOCK_HOLD_MS);
+
+  // 3. Ultrasonic 3-Sample Median
+  if (now - lastUsMs >= 65UL) {
+    lastUsMs = now;
+    digitalWrite(TRIG_PIN, LOW); delayMicroseconds(2);
+    digitalWrite(TRIG_PIN, HIGH); delayMicroseconds(10); digitalWrite(TRIG_PIN, LOW);
+    unsigned long d = pulseIn(ECHO_PIN, HIGH, 25000UL);
+    distSamples[distIdx] = (d == 0) ? 999.0f : (d * 0.0343f) / 2.0f;
+    distIdx = (distIdx + 1) % 3;
+    roadDistCm = median3(distSamples[0], distSamples[1], distSamples[2]);
+  }
+
+  // 4. Priority Tree + Cached LCD
+  int target = 0; bool red = false, green = true; int alarm = 0;
+  char r0[17], r1[17];
+  if (shockActive) {
+    target = 90; red = true; green = false; alarm = 2;
+    snprintf(r0, 17, "ALERT:RAIL SHOCK"); snprintf(r1, 17, "TRACK VIBRATION!");
+  } else if (trainActive && roadDistCm < 15.0f) {
+    target = 90; red = true; green = false; alarm = 2;
+    snprintf(r0, 17, "DANGER:CAR STUCK"); snprintf(r1, 17, "Dist:%2dcm ALERT!", (int)(roadDistCm + 0.5f));
+  } else if (trainActive) {
+    target = 90; red = true; green = false; alarm = 1;
+    snprintf(r0, 17, "GATE: CLOSED"); snprintf(r1, 17, "TRAIN COMING!");
+  } else {
+    snprintf(r0, 17, roadDistCm < 15.0f ? "GATE:OPEN (BUSY)" : "GATE:OPEN CLEAR");
+    if (roadDistCm > 99) snprintf(r1, 17, "PZ:OK D:>99cm");
+    else snprintf(r1, 17, "PZ:OK D:%2dcm", (int)(roadDistCm + 0.5f));
+  }
+
+  digitalWrite(RED_LED_PIN, red); digitalWrite(GREEN_LED_PIN, green);
+  if (gateAngle != target && now - lastServoMs >= 12UL) {
+    lastServoMs = now;
+    gateAngle += (gateAngle < target) ? 3 : -3;
+    gateServo.write(constrain(gateAngle, 0, 90));
+  }
+  if (alarm == 2) digitalWrite(BUZZER_PIN, HIGH);
+  else if (alarm == 1) {
+    if (now - lastBeepMs >= 250UL) { lastBeepMs = now; beepState = !beepState; }
+    digitalWrite(BUZZER_PIN, beepState);
+  } else digitalWrite(BUZZER_PIN, LOW);
+
+  writeRow(0, r0); writeRow(1, r1);
+}`;
+      } else {
+        const isDisc = appState.piezoType === "disc";
+        return `// GROUP D6_3 — HYBRID THERMAL (LM35) + PIEZO TRACK GUARD (4-SENSOR)
+// Pins: IR=D2, SW420=D3, Red=D4, Green=D5, Servo=D6, Buzzer=D7,
+//       Trig=D9, Echo=D10, LM35=A0 (1.1V Ref), PiezoDisc=A1, LCD=A4/A5
+// Priority: 1) OVERHEAT (LM35 >=40C) -> 2) RAIL SHOCK (Piezo)
+//           -> 3) CAR STUCK (IR + <15cm) -> 4) TRAIN COMING -> 5) IDLE
+// Note: analogReference(INTERNAL) sets AREF=1.1V for ALL analog pins.
+//       Use SW-420 on D3 (digital) OR lower piezo threshold (~400 ADC = 0.43V) on A1!
+#include <Wire.h>
+#include <LiquidCrystal_I2C.h>
+#include <Servo.h>
+
+const uint8_t IR_PIN = 2, PIEZO_D_PIN = 3, RED_PIN = 4, GRN_PIN = 5;
+const uint8_t SERVO_PIN = 6, BUZZ_PIN = 7, TRIG_PIN = 9, ECHO_PIN = 10;
+const uint8_t LM35_PIN = A0, PIEZO_A_PIN = A1;
+const bool USE_PIEZO_DISC = ${isDisc ? "true" : "false"};
+
+LiquidCrystal_I2C lcd(0x27, 16, 2);
+Servo gateServo;
+int angle = 0, tempSamples[5] = {0};
+uint8_t tempIdx = 0, distIdx = 0;
+long tempSum = 0;
+float distSamples[3] = {999, 999, 999}, cm = 999.0f, tempC = 25.0f;
+bool overheat = false, irCand = false, trainSeen = false, shockSeen = false, beep = false;
+unsigned long irCandMs = 0, lastTrain = 0, lastShock = 0, lastUs = 0, lastTemp = 0, lastServo = 0, lastBeep = 0;
+char lastRows[2][17] = {"", ""};
+
+float median3(float a, float b, float c) {
+  if ((a >= b && a <= c) || (a >= c && a <= b)) return a;
+  if ((b >= a && b <= c) || (b >= c && b <= a)) return b;
+  return c;
+}
+void writeRow(uint8_t r, const char* txt) {
+  char buf[17]; snprintf(buf, sizeof(buf), "%-16.16s", txt);
+  if (strncmp(lastRows[r], buf, 16) == 0) return;
+  memcpy(lastRows[r], buf, 17); lcd.setCursor(0, r); lcd.print(buf);
+}
+
+void setup() {
+  Serial.begin(9600);
+  pinMode(IR_PIN, INPUT_PULLUP); pinMode(PIEZO_D_PIN, INPUT);
+  pinMode(RED_PIN, OUTPUT); pinMode(GRN_PIN, OUTPUT);
+  pinMode(BUZZ_PIN, OUTPUT); pinMode(TRIG_PIN, OUTPUT); pinMode(ECHO_PIN, INPUT);
+  analogReference(INTERNAL); analogRead(LM35_PIN); delay(25);
+  for (int i = 0; i < 5; i++) { tempSamples[i] = analogRead(LM35_PIN); tempSum += tempSamples[i]; delay(5); }
+  tempC = ((tempSum / 5.0f) * (1100.0f / 1024.0f)) / 10.0f;
+  gateServo.attach(SERVO_PIN); gateServo.write(0);
+  digitalWrite(GRN_PIN, HIGH);
+  lcd.init(); lcd.backlight();
+  writeRow(0, "HYBRID RAIL GRD"); writeRow(1, "System Ready...");
+  delay(1200); lcd.clear(); lastRows[0][0] = lastRows[1][0] = 0;
+}
+
+void loop() {
+  unsigned long now = millis();
+  // 1. Debounced IR + 4.5s hold
+  bool rawLow = (digitalRead(IR_PIN) == LOW);
+  if (rawLow) { if (!irCand) { irCand = true; irCandMs = now; } } else irCand = false;
+  bool irDet = irCand && (now - irCandMs >= 60UL);
+  if (irDet) { lastTrain = now; trainSeen = true; }
+  bool train = irDet || (trainSeen && (now - lastTrain < 4500UL));
+
+  // 2. Piezo Shock + 5s latch
+  bool shockHit = USE_PIEZO_DISC ? (analogRead(PIEZO_A_PIN) > 400) : (digitalRead(PIEZO_D_PIN) == HIGH);
+  if (shockHit) { lastShock = now; shockSeen = true; }
+  bool shock = shockSeen && (now - lastShock < 5000UL);
+
+  // 3. LM35 5-sample average + hysteresis
+  if (now - lastTemp >= 50UL) {
+    lastTemp = now;
+    int raw = analogRead(LM35_PIN);
+    tempSum = tempSum - tempSamples[tempIdx] + raw;
+    tempSamples[tempIdx] = raw; tempIdx = (tempIdx + 1) % 5;
+    tempC = ((tempSum / 5.0f) * (1100.0f / 1024.0f)) / 10.0f;
+  }
+  if (tempC >= 40.0f) overheat = true; else if (tempC <= 38.0f) overheat = false;
+
+  // 4. Ultrasonic 3-sample median
+  if (now - lastUs >= 65UL) {
+    lastUs = now;
+    digitalWrite(TRIG_PIN, LOW); delayMicroseconds(2);
+    digitalWrite(TRIG_PIN, HIGH); delayMicroseconds(10); digitalWrite(TRIG_PIN, LOW);
+    unsigned long d = pulseIn(ECHO_PIN, HIGH, 25000UL);
+    distSamples[distIdx] = (d == 0) ? 999.0f : (d * 0.0343f) / 2.0f;
+    distIdx = (distIdx + 1) % 3;
+    cm = median3(distSamples[0], distSamples[1], distSamples[2]);
+  }
+
+  // 5. Priority Tree
+  int tgt = (overheat || shock || train) ? 90 : 0;
+  digitalWrite(RED_PIN, tgt == 90); digitalWrite(GRN_PIN, tgt == 0);
+  if (angle != tgt && now - lastServo >= 12UL) {
+    lastServo = now; angle += (angle < tgt) ? 3 : -3; gateServo.write(constrain(angle, 0, 90));
+  }
+
+  char r0[17], r1[17];
+  int t10 = (int)(tempC * 10.0f + 0.5f);
+  if (overheat) {
+    snprintf(r0, 17, "ALERT:RAIL HEAT!"); digitalWrite(BUZZ_PIN, HIGH);
+  } else if (shock) {
+    snprintf(r0, 17, "ALERT:RAIL SHOCK"); digitalWrite(BUZZ_PIN, HIGH);
+  } else if (train && cm < 15.0f) {
+    snprintf(r0, 17, "DANGER:CAR STUCK"); digitalWrite(BUZZ_PIN, HIGH);
+  } else if (train) {
+    snprintf(r0, 17, "GATE: CLOSED");
+    if (now - lastBeep >= 250UL) { lastBeep = now; beep = !beep; }
+    digitalWrite(BUZZ_PIN, beep);
+  } else {
+    snprintf(r0, 17, cm < 15.0f ? "GATE:OPEN (BUSY)" : "GATE:OPEN CLEAR");
+    digitalWrite(BUZZ_PIN, LOW);
+  }
+  if (cm > 99) snprintf(r1, 17, "T:%d.%dC D:>99cm", t10 / 10, t10 % 10);
+  else snprintf(r1, 17, "T:%d.%dC D:%2dcm", t10 / 10, t10 % 10, (int)(cm + 0.5f));
+
+  writeRow(0, r0); writeRow(1, r1);
+}`;
+      }
+    }
+
+    // ===== MOBILE DRAWER / BOTTOM SHEET CONTROLS =====
+    let drawerOpen = false;
+    let sheetExpanded = false;
+
+    function syncDrawerUI() {
+      domRefs.sidebar.classList.toggle("open", drawerOpen);
+      domRefs.sidebar.classList.toggle("expanded", drawerOpen && sheetExpanded && isPortraitPhone());
+      domRefs.workspace.classList.toggle("sheet-open", drawerOpen && isPortraitPhone());
+      domRefs.workspace.classList.toggle("sheet-expanded", drawerOpen && sheetExpanded && isPortraitPhone());
+      domRefs.btnDrawer.setAttribute("aria-expanded", String(drawerOpen));
+      domRefs.btnSheetExpand.textContent = sheetExpanded ? "Compact" : "Expand";
+      domRefs.btnSheetExpand.setAttribute("aria-label", sheetExpanded ? "Collapse controls sheet" : "Expand controls panel");
+      const showBackdrop = drawerOpen && isSmallViewport() && (!isPortraitPhone() || sheetExpanded);
+      domRefs.backdrop.classList.toggle("visible", showBackdrop);
+      if (isSmallViewport()) {
+        domRefs.sidebar.setAttribute("aria-hidden", String(!drawerOpen));
+      } else {
+        domRefs.sidebar.removeAttribute("aria-hidden");
+      }
+    }
+
+    function setDrawerOpen(open, expand) {
+      drawerOpen = open;
+      if (typeof expand === "boolean") sheetExpanded = expand;
+      if (!open) sheetExpanded = false;
+      syncDrawerUI();
+    }
+
+    domRefs.btnDrawer.addEventListener("click", () => setDrawerOpen(!drawerOpen));
+    domRefs.btnSheetClose.addEventListener("click", () => setDrawerOpen(false));
+    domRefs.btnSheetExpand.addEventListener("click", () => {
+      sheetExpanded = !sheetExpanded;
+      syncDrawerUI();
+    });
+    domRefs.backdrop.addEventListener("click", () => setDrawerOpen(false));
+
+    // Touch swipe on mobile bottom sheet handle bar (drag down to close, drag up to expand)
+    const handleBar = document.getElementById("sheet-handle-bar");
+    let sheetDragStartY = null;
+    handleBar.addEventListener("pointerdown", e => {
+      if (e.target.closest("button") || !isPortraitPhone()) return;
+      sheetDragStartY = e.clientY;
+      try { handleBar.setPointerCapture(e.pointerId); } catch (_) {}
+    });
+    handleBar.addEventListener("pointerup", e => {
+      if (sheetDragStartY === null) return;
+      const dy = e.clientY - sheetDragStartY;
+      sheetDragStartY = null;
+      if (dy < -42) { sheetExpanded = true; syncDrawerUI(); }
+      else if (dy > 52) {
+        if (sheetExpanded) { sheetExpanded = false; syncDrawerUI(); }
+        else setDrawerOpen(false);
+      }
+    });
+    handleBar.addEventListener("pointercancel", () => { sheetDragStartY = null; });
+
+    // ===== RENDER PINOUT, CODE, QUICK CHIPS, BUILD STEPS =====
+    function renderPinout() {
+      const rows = [
+        ["ir", "IR Obstacle Sensor", "D2", "Upstream train detection (Active LOW)"],
+        ["signals", "Red Warning LED", "D4", "Via 220Ω resistor on Zero-PCB"],
+        ["signals", "Green Safe LED", "D5", "Via 220Ω resistor on Zero-PCB"],
+        ["servo", "SG90 Servo Motor", "D6", "Smooth 3° gate sweep (0°–90°)"],
+        ["buzzer", "Active Piezo Buzzer", "D7", "250ms pulse / continuous danger"],
+        ["ultrasonic", "HC-SR04 Ultrasonic", "D9 / D10", "Trig=D9, Echo=D10 (3-sample median)"],
+        ["lcd", "16×2 I2C LCD (0x27)", "A4 / A5", "SDA=A4, SCL=A5 (cached rows)"]
+      ];
+      if (appState.mode !== "piezo") {
+        rows.splice(6, 0, ["lm35", "LM35 Temp Sensor", "A0", "1.1V Internal Ref (40°C/38°C hyst.)"]);
+      }
+      if (appState.mode !== "thermal") {
+        rows.splice(rows.length - 1, 0, [
+          "piezo",
+          appState.piezoType === "disc" ? "27mm Piezo Disc + PCB" : "SW-420 Vibration Mod.",
+          appState.piezoType === "disc" ? "A1" : "D3",
+          appState.piezoType === "disc" ? "1MΩ + 10kΩ + 5.1V Zener clamp" : "Digital shock comparator output"
+        ]);
+      }
+      const tbl = document.getElementById("pinout-table-body");
+      tbl.innerHTML =
+        `<thead><tr><th>Component</th><th>Pin</th><th>Function</th></tr></thead><tbody>` +
+        rows.map(r => `<tr data-part="${r[0]}" tabindex="0" role="button" aria-label="Inspect ${r[1]} on pin ${r[2]}"><td><strong>${r[1]}</strong></td><td><span class="pin-chip">${r[2]}</span></td><td style="color:var(--muted)">${r[3]}</td></tr>`).join("") +
+        `</tbody>`;
+
+      tbl.querySelectorAll("tr[data-part]").forEach(tr => {
+        const trigger = () => {
+          openInspector(tr.dataset.part);
+          if (isSmallViewport()) setDrawerOpen(false);
+        };
+        tr.addEventListener("click", trigger);
+        tr.addEventListener("keydown", e => {
+          if (e.key === "Enter" || e.key === " ") { e.preventDefault(); trigger(); }
+        });
+      });
+    }
+
+    function renderQuickPartChips() {
+      const wrap = document.getElementById("quick-parts-chips");
+      const order = ["arduino", "zeropcb", "ir", "ultrasonic", "lm35", "piezo", "servo", "lcd", "signals", "buzzer", "rails", "train", "car"];
+      wrap.innerHTML = "";
+      order.forEach(key => {
+        if (key === "lm35" && appState.mode === "piezo") return;
+        if (key === "piezo" && appState.mode === "thermal") return;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "part-chip" + (appState.activeInspPart === key ? " active" : "");
+        btn.textContent = PARTS_INFO[key].short;
+        btn.addEventListener("click", () => {
+          openInspector(key);
+          if (isPortraitPhone() && sheetExpanded) {
+            sheetExpanded = false;
+            syncDrawerUI();
+          }
+        });
+        wrap.appendChild(btn);
+      });
+    }
+
+    function renderCodeTab() {
+      document.getElementById("code-display").textContent = getArduinoCode();
+      const lbl = appState.mode === "thermal" ? "Thermal LM35 (1.1V Ref)" :
+                  appState.mode === "piezo" ? ("Piezo Only (" + (appState.piezoType === "disc" ? "27mm Disc" : "SW-420") + ")") :
+                  ("Hybrid LM35 + " + (appState.piezoType === "disc" ? "27mm Disc" : "SW-420"));
+      document.getElementById("code-mode-label").textContent = lbl;
+    }
+
+    const stepsEl = document.getElementById("steps-container");
+    BUILD_STEPS.forEach((st, idx) => {
+      const card = document.createElement("button");
+      card.type = "button";
+      card.className = "step-card";
+      card.setAttribute("aria-pressed", "false");
+      card.innerHTML =
+        `<div class="step-head"><span class="step-num">${idx + 1}</span><span class="step-title">${st.title.slice(3)}</span></div>` +
+        `<div class="step-body"><ul>${st.bullets.map(b => `<li>${b}</li>`).join("")}</ul></div>`;
+      card.addEventListener("click", () => {
+        const same = appState.activeStep === idx;
+        appState.activeStep = same ? -1 : idx;
+        document.querySelectorAll(".step-card").forEach((c, i) => {
+          const active = i === appState.activeStep;
+          c.classList.toggle("active", active);
+          c.setAttribute("aria-pressed", String(active));
+        });
+        if (!same && threeReady) {
+          moveCameraPreset(st.cam);
+          highlightParts(st.parts);
+          if (isPortraitPhone() && sheetExpanded) {
+            sheetExpanded = false;
+            syncDrawerUI();
+          } else if (isSmallViewport() && !isPortraitPhone()) {
+            setDrawerOpen(false);
+          }
+          showToast("Highlighted step " + (idx + 1) + " parts in 3D");
+        } else if (threeReady) {
+          highlightParts([]);
+        }
+      });
+      stepsEl.appendChild(card);
+    });
+
+    // ===== THREE.JS 3D SCENE =====
+    let scene, camera, renderer, raycaster, mouse;
+    let resizeObserver = null;
+    const clickableGroups = [];
+    const partMap = {};
+    const partLabels = {};
+
+    let lcdCtx, lcdTexture, railMat, redLedMat, greenLedMat, redHalo, greenHalo, irLedMat, irBeamMesh;
+    let servoArmPivot, trainGroup, carGroup, usWaveGroup, shockWaveDisc, shockWaveSw, buzzerWaveMesh;
+    let lm35Group, piezoDiscGroup, sw420Group;
+    let highlightEntries = []; // { ring, partKey }
+
+    const camTarget = (typeof THREE !== "undefined") ? new THREE.Vector3(0, 1.5, 0) : null;
+    let spherical = { radius: 48, theta: 0.58, phi: 0.88 };
+    let desiredSpherical = { ...spherical };
+    let desiredTarget = camTarget ? camTarget.clone() : null;
+
+    const CAM_PRESETS = {
+      iso:      { r: 48, th: 0.58, ph: 0.88, tx: 0, ty: 1.5, tz: 0 },
+      top:      { r: 52, th: 0.01, ph: 0.08, tx: 0, ty: 0,   tz: 0 },
+      crossing: { r: 24, th: 0.72, ph: 0.96, tx: 2, ty: 2.0, tz: 0.5 },
+      pcb:      { r: 24, th: -0.55, ph: 0.72, tx: 13, ty: 2.0, tz: -7 },
+      lcd:      { r: 22, th: 0.12, ph: 1.15, tx: 12.8, ty: 2.6, tz: 11 }
+    };
+
+    function getPresetRadius(baseR) {
+      // Pull camera slightly back on narrow portrait screens so entire 45cm board fits!
+      const aspect = window.innerWidth / Math.max(1, window.innerHeight);
+      if (aspect < 0.75) return Math.min(84, baseR * 1.38);
+      if (aspect < 1.0) return Math.min(82, baseR * 1.18);
+      return baseR;
+    }
+
+    function moveCameraPreset(key) {
+      const p = CAM_PRESETS[key];
+      if (!p || !desiredTarget) return;
+      desiredSpherical = { radius: getPresetRadius(p.r), theta: p.th, phi: p.ph };
+      desiredTarget.set(p.tx, p.ty, p.tz);
+      if (prefersReducedMotion && camTarget) {
+        spherical = { ...desiredSpherical };
+        camTarget.copy(desiredTarget);
+      }
+      document.querySelectorAll(".cam-btn[data-cam]").forEach(b => {
+        const active = b.dataset.cam === key;
+        b.classList.toggle("active", active);
+        b.setAttribute("aria-pressed", String(active));
+      });
+    }
+
+    function getActivePartGroup(key) {
+      if (key === "piezo") {
+        return appState.piezoType === "sw420" ? sw420Group : piezoDiscGroup;
+      }
+      return partMap[key];
+    }
+
+    function highlightParts(keys) {
+      if (!scene) return;
+      highlightEntries.forEach(entry => {
+        entry.ring.geometry.dispose();
+        entry.ring.material.dispose();
+        scene.remove(entry.ring);
+      });
+      highlightEntries = [];
+      if (!keys || !keys.length) return;
+      keys.forEach(k => {
+        const grp = getActivePartGroup(k);
+        if (!grp || !grp.visible) return;
+        const box = new THREE.Box3().setFromObject(grp);
+        const center = box.getCenter(new THREE.Vector3());
+        const size = box.getSize(new THREE.Vector3());
+        const rad = Math.max(size.x, size.z) * 0.56 + 0.55;
+        const ringGeo = new THREE.RingGeometry(rad, rad + 0.36, 40);
+        const ringMat = new THREE.MeshBasicMaterial({
+          color: 0x38bdf8,
+          side: THREE.DoubleSide,
+          transparent: true,
+          opacity: 0.9,
+          depthWrite: false,
+          polygonOffset: true,
+          polygonOffsetFactor: -2
+        });
+        const ring = new THREE.Mesh(ringGeo, ringMat);
+        ring.rotation.x = -Math.PI / 2;
+        ring.position.set(center.x, 0.31, center.z);
+        scene.add(ring);
+        highlightEntries.push({ ring, partKey: k, isMoving: k === "train" || k === "car" });
+      });
+    }
+
+    function makeWire(points, colorHex) {
+      const curve = new THREE.CatmullRomCurve3(points.map(p => new THREE.Vector3(p[0], p[1], p[2])));
+      const geo = new THREE.TubeGeometry(curve, 20, 0.09, 6, false);
+      const mat = new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.45 });
+      return new THREE.Mesh(geo, mat);
+    }
+
+    function registerPart(key, group) {
+      group.userData.partKey = key;
+      group.traverse(ch => { ch.userData.partKey = key; });
+      partMap[key] = group;
+      clickableGroups.push(group);
+      scene.add(group);
+    }
+
+    function ensureLabelElements() {
+      domRefs.labelsLayer.innerHTML = "";
+      Object.keys(PARTS_INFO).forEach(key => {
+        const el = document.createElement("button");
+        el.type = "button";
+        el.className = "part-label";
+        el.textContent = PARTS_INFO[key].short;
+        el.style.display = "none";
+        el.setAttribute("aria-label", "Inspect " + PARTS_INFO[key].title);
+        el.addEventListener("click", e => {
+          e.stopPropagation();
+          openInspector(key);
+        });
+        domRefs.labelsLayer.appendChild(el);
+        partLabels[key] = el;
+      });
+    }
+
+    let projTmp = null;
+    function update3DLabels() {
+      if (!appState.showLabels || !camera || !scene) {
+        Object.values(partLabels).forEach(el => { if (el.style.display !== "none") el.style.display = "none"; });
+        return;
+      }
+      if (!projTmp) projTmp = new THREE.Vector3();
+      const container = document.getElementById("canvas-container");
+      const w = container.clientWidth, h = container.clientHeight;
+
+      const anchorOffsets = {
+        arduino: [10.6, 4.0, -9.6],
+        zeropcb: [16.5, 2.7, -9.0],
+        ir: [-13.0, 3.6, -4.6],
+        ultrasonic: [-3.2, 3.3, 3.0],
+        lm35: [-7.5, 2.0, 2.2],
+        piezo: [-7.5, 1.8, -3.5],
+        servo: [-2.0, 4.3, -3.5],
+        lcd: [13.5, 4.9, 10.6],
+        signals: [7.6, 7.2, -3.8],
+        buzzer: [18.6, 3.6, -11.2],
+        rails: [-16.0, 1.6, 1.6],
+        train: [appState.trainX - 3.15, 5.1, 0],
+        car: [carGroup ? carGroup.position.x : 3.6, 3.1, carGroup ? carGroup.position.z : 10.6]
+      };
+
+      Object.keys(partLabels).forEach(key => {
+        const el = partLabels[key];
+        const grp = getActivePartGroup(key);
+        if (!grp || !grp.visible) { el.style.display = "none"; return; }
+        const pos = anchorOffsets[key];
+        projTmp.set(pos[0], pos[1], pos[2]).project(camera);
+        if (projTmp.z > 1 || projTmp.z < -1) { el.style.display = "none"; return; }
+        const sx = (projTmp.x * 0.5 + 0.5) * w;
+        const sy = (-projTmp.y * 0.5 + 0.5) * h;
+        if (sx < 16 || sx > w - 16 || sy < 48 || sy > h - 54) { el.style.display = "none"; return; }
+        el.style.display = "block";
+        el.style.left = sx.toFixed(1) + "px";
+        el.style.top = sy.toFixed(1) + "px";
+        el.classList.toggle("selected", appState.activeInspPart === key);
+      });
+    }
+
+    function build3DScene() {
+      const container = document.getElementById("canvas-container");
+      container.innerHTML = "";
+
+      scene = new THREE.Scene();
+      scene.fog = new THREE.FogExp2(0x0b0f17, 0.0055);
+
+      const cw = Math.max(1, container.clientWidth);
+      const ch = Math.max(1, container.clientHeight);
+      camera = new THREE.PerspectiveCamera(42, cw / ch, 0.5, 260);
+
+      renderer = new THREE.WebGLRenderer({
+        antialias: true,
+        alpha: true,
+        powerPreference: isCoarsePointer ? "default" : "high-performance"
+      });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isCoarsePointer ? 1.75 : 2));
+      renderer.setSize(cw, ch);
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      container.appendChild(renderer.domElement);
+
+      // WebGL Context Loss Recovery (common on mobile Safari/Chrome)
+      renderer.domElement.addEventListener("webglcontextlost", e => {
+        e.preventDefault();
+        showToast("Graphics paused — tap or return to restore 3D view");
+      }, false);
+      renderer.domElement.addEventListener("webglcontextrestored", () => {
+        showToast("3D view restored!");
+        uiCache.l0 = uiCache.l1 = ""; // force LCD redraw
+      }, false);
+
+      // Lighting
+      scene.add(new THREE.AmbientLight(0xdbeafe, 0.68));
+      const dirLight = new THREE.DirectionalLight(0xffffff, 0.96);
+      dirLight.position.set(24, 42, 26);
+      dirLight.castShadow = true;
+      const smSize = isCoarsePointer ? 512 : 1024;
+      dirLight.shadow.mapSize.set(smSize, smSize);
+      dirLight.shadow.camera.left = -28; dirLight.shadow.camera.right = 28;
+      dirLight.shadow.camera.top = 24; dirLight.shadow.camera.bottom = -24;
+      dirLight.shadow.bias = -0.0005;
+      scene.add(dirLight);
+      const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.36);
+      rimLight.position.set(-26, 18, -22);
+      scene.add(rimLight);
+
+      // Studio Desk Surface
+      const desk = new THREE.Mesh(
+        new THREE.PlaneGeometry(180, 180),
+        new THREE.MeshStandardMaterial({ color: 0x0c121e, roughness: 0.94 })
+      );
+      desk.rotation.x = -Math.PI / 2;
+      desk.position.y = -0.26;
+      desk.receiveShadow = true;
+      scene.add(desk);
+
+      // 1. 45×30 cm Sunboard Base (top surface y = +0.25)
+      const sbCanvas = document.createElement("canvas");
+      sbCanvas.width = 900; sbCanvas.height = 600;
+      const sctx = sbCanvas.getContext("2d");
+      sctx.fillStyle = "#e8eef5";
+      sctx.fillRect(0, 0, 900, 600);
+      sctx.strokeStyle = "#d0dae6";
+      sctx.lineWidth = 1;
+      for (let x = 0; x <= 900; x += 20) { sctx.beginPath(); sctx.moveTo(x, 0); sctx.lineTo(x, 600); sctx.stroke(); }
+      for (let y = 0; y <= 600; y += 20) { sctx.beginPath(); sctx.moveTo(0, y); sctx.lineTo(900, y); sctx.stroke(); }
+      // Road painted across x = 410..590 (world x = -2.0..+7.0, center +2.5)
+      sctx.fillStyle = "#1e293b";
+      sctx.fillRect(410, 0, 180, 600);
+      sctx.fillStyle = "#facc15";
+      for (let y = 15; y < 600; y += 45) {
+        if (y > 230 && y < 370) continue;
+        sctx.fillRect(497, y, 6, 25);
+      }
+      // White sidelines & stop bars
+      sctx.fillStyle = "#f8fafc";
+      sctx.fillRect(414, 0, 4, 600); sctx.fillRect(582, 0, 4, 600);
+      sctx.fillRect(418, 224, 164, 6); sctx.fillRect(418, 370, 164, 6);
+      // Zebra hazard strips inside crossing
+      sctx.fillStyle = "rgba(248, 250, 252, 0.25)";
+      for (let x = 426; x < 576; x += 28) {
+        sctx.fillRect(x, 238, 12, 14);
+        sctx.fillRect(x, 348, 12, 14);
+      }
+      sctx.fillStyle = "#334155";
+      sctx.font = "bold 18px sans-serif";
+      sctx.fillText("GROUP D6_3 • LJIET • 45 × 30 cm SUNBOARD", 18, 582);
+
+      const sbTex = new THREE.CanvasTexture(sbCanvas);
+      sbTex.anisotropy = 4;
+      const sunboard = new THREE.Mesh(
+        new THREE.BoxGeometry(45, 0.5, 30),
+        [
+          new THREE.MeshStandardMaterial({ color: 0xcbd5e1 }),
+          new THREE.MeshStandardMaterial({ color: 0xcbd5e1 }),
+          new THREE.MeshStandardMaterial({ map: sbTex, roughness: 0.78 }),
+          new THREE.MeshStandardMaterial({ color: 0x94a3b8 }),
+          new THREE.MeshStandardMaterial({ color: 0xcbd5e1 }),
+          new THREE.MeshStandardMaterial({ color: 0xcbd5e1 })
+        ]
+      );
+      sunboard.receiveShadow = true;
+      scene.add(sunboard);
+
+      // 2. Sleepers & Steel Ruler Rails (top of rails = 0.79)
+      const railsGrp = new THREE.Group();
+      const woodMat = new THREE.MeshStandardMaterial({ color: 0xb47b48, roughness: 0.85 });
+      for (let x = -21; x <= 21; x += 1.9) {
+        const sleeper = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.22, 5.2), woodMat);
+        sleeper.position.set(x, 0.36, 0);
+        sleeper.castShadow = true;
+        sleeper.receiveShadow = true;
+        railsGrp.add(sleeper);
+      }
+      const rCan = document.createElement("canvas");
+      rCan.width = 512; rCan.height = 64;
+      const rCtx = rCan.getContext("2d");
+      rCtx.fillStyle = "#cbd5e1"; rCtx.fillRect(0, 0, 512, 64);
+      rCtx.fillStyle = "#334155";
+      for (let i = 0; i < 512; i += 8) rCtx.fillRect(i, 0, 1.5, i % 32 === 0 ? 24 : 13);
+      const rTex = new THREE.CanvasTexture(rCan);
+      railMat = new THREE.MeshStandardMaterial({
+        map: rTex, metalness: 0.78, roughness: 0.28, emissive: new THREE.Color(0x000000)
+      });
+      [-1.6, 1.6].forEach(z => {
+        const rail = new THREE.Mesh(new THREE.BoxGeometry(43.5, 0.32, 0.42), railMat);
+        rail.position.set(0, 0.63, z);
+        rail.castShadow = true;
+        railsGrp.add(rail);
+      });
+      registerPart("rails", railsGrp);
+
+      // 3. Zero-PCB (15×9 cm) on M3 Standoffs
+      const pcbGrp = new THREE.Group();
+      const standoffMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.4 });
+      [[-6.8, -3.8], [6.8, -3.8], [-6.8, 3.8], [6.8, 3.8]].forEach(([ox, oz]) => {
+        const st = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.25, 1.38, 12), standoffMat);
+        st.position.set(13.5 + ox, 0.94, -9.2 + oz);
+        pcbGrp.add(st);
+      });
+      const zCan = document.createElement("canvas");
+      zCan.width = 300; zCan.height = 180;
+      const zCtx = zCan.getContext("2d");
+      zCtx.fillStyle = "#166534"; zCtx.fillRect(0, 0, 300, 180);
+      zCtx.fillStyle = "#d97706";
+      for (let x = 10; x < 292; x += 10) for (let y = 10; y < 172; y += 10) {
+        zCtx.beginPath(); zCtx.arc(x, y, 2, 0, Math.PI * 2); zCtx.fill();
+      }
+      zCtx.fillStyle = "#ef4444"; zCtx.fillRect(14, 145, 270, 5);
+      zCtx.fillStyle = "#111827"; zCtx.fillRect(14, 158, 270, 5);
+      const zBoard = new THREE.Mesh(
+        new THREE.BoxGeometry(15, 0.22, 9),
+        new THREE.MeshStandardMaterial({ map: new THREE.CanvasTexture(zCan), roughness: 0.6 })
+      );
+      zBoard.position.set(13.5, 1.72, -9.2);
+      zBoard.castShadow = true;
+      pcbGrp.add(zBoard);
+      const resMat = new THREE.MeshStandardMaterial({ color: 0xd6b588, roughness: 0.5 });
+      [0, 0.9].forEach(dz => {
+        const rBody = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.95, 10), resMat);
+        rBody.rotation.z = Math.PI / 2;
+        rBody.position.set(18.2, 2.0, -7.2 + dz);
+        pcbGrp.add(rBody);
+      });
+      const hdr = new THREE.Mesh(new THREE.BoxGeometry(6.5, 0.45, 0.35), new THREE.MeshStandardMaterial({ color: 0x111827 }));
+      hdr.position.set(15.2, 2.05, -5.8);
+      pcbGrp.add(hdr);
+      registerPart("zeropcb", pcbGrp);
+
+      // Arduino UNO R3
+      const unoGrp = new THREE.Group();
+      const unoBoard = new THREE.Mesh(
+        new THREE.BoxGeometry(6.8, 0.22, 5.3),
+        new THREE.MeshStandardMaterial({ color: 0x0369a1, roughness: 0.4, metalness: 0.15 })
+      );
+      unoBoard.position.set(10.6, 2.35, -9.6);
+      unoBoard.castShadow = true;
+      unoGrp.add(unoBoard);
+      const usbPort = new THREE.Mesh(new THREE.BoxGeometry(1.6, 1.05, 1.2), new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.85, roughness: 0.25 }));
+      usbPort.position.set(7.6, 2.95, -10.8);
+      unoGrp.add(usbPort);
+      const barrel = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.95, 0.9), new THREE.MeshStandardMaterial({ color: 0x111827 }));
+      barrel.position.set(7.7, 2.9, -7.9);
+      unoGrp.add(barrel);
+      const ic = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.32, 0.85), new THREE.MeshStandardMaterial({ color: 0x18181b }));
+      ic.position.set(11.4, 2.6, -8.8);
+      unoGrp.add(ic);
+      [-2.3, 2.3].forEach(dz => {
+        const strip = new THREE.Mesh(new THREE.BoxGeometry(4.8, 0.6, 0.32), new THREE.MeshStandardMaterial({ color: 0x0f172a }));
+        strip.position.set(11.1, 2.75, -9.6 + dz);
+        unoGrp.add(strip);
+      });
+      const unoLed = new THREE.Mesh(new THREE.SphereGeometry(0.15, 10, 10), new THREE.MeshBasicMaterial({ color: 0x22c55e }));
+      unoLed.position.set(12.8, 2.55, -10.5);
+      unoGrp.add(unoLed);
+      registerPart("arduino", unoGrp);
+
+      // 4. Active Piezo Buzzer
+      const buzzGrp = new THREE.Group();
+      const buzzBody = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.65, 0.65, 0.95, 20),
+        new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.35 })
+      );
+      buzzBody.position.set(18.6, 2.3, -11.2);
+      buzzGrp.add(buzzBody);
+      const buzzHole = new THREE.Mesh(new THREE.CircleGeometry(0.22, 12), new THREE.MeshBasicMaterial({ color: 0x94a3b8 }));
+      buzzHole.rotation.x = -Math.PI / 2;
+      buzzHole.position.set(18.6, 2.79, -11.2);
+      buzzGrp.add(buzzHole);
+      buzzerWaveMesh = new THREE.Mesh(
+        new THREE.RingGeometry(0.9, 1.25, 24),
+        new THREE.MeshBasicMaterial({ color: 0xef4444, side: THREE.DoubleSide, transparent: true, opacity: 0, depthWrite: false })
+      );
+      buzzerWaveMesh.rotation.x = -Math.PI / 2;
+      buzzerWaveMesh.position.set(18.6, 2.9, -11.2);
+      buzzGrp.add(buzzerWaveMesh);
+      registerPart("buzzer", buzzGrp);
+
+      // 5. IR Obstacle Sensor (15 cm upstream at x = -13)
+      const irGrp = new THREE.Group();
+      const irBase = new THREE.Mesh(new THREE.BoxGeometry(1.4, 2.2, 3.2), new THREE.MeshStandardMaterial({ color: 0x1d4ed8, roughness: 0.45 }));
+      irBase.position.set(-13, 1.35, -4.6);
+      irGrp.add(irBase);
+      const irPot = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.65, 0.7), new THREE.MeshStandardMaterial({ color: 0x0284c7 }));
+      irPot.position.set(-13, 2.65, -4.6);
+      irGrp.add(irPot);
+      const irTx = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.8, 12), new THREE.MeshStandardMaterial({ color: 0xe2e8f0, transparent: true, opacity: 0.8 }));
+      irTx.rotation.x = Math.PI / 2; irTx.position.set(-13.3, 1.85, -2.7); irGrp.add(irTx);
+      const irRx = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.8, 12), new THREE.MeshStandardMaterial({ color: 0x111827 }));
+      irRx.rotation.x = Math.PI / 2; irRx.position.set(-12.7, 1.85, -2.7); irGrp.add(irRx);
+      irLedMat = new THREE.MeshBasicMaterial({ color: 0x1e293b });
+      const irLed = new THREE.Mesh(new THREE.SphereGeometry(0.18, 10, 10), irLedMat);
+      irLed.position.set(-12.4, 2.55, -5.3);
+      irGrp.add(irLed);
+      irBeamMesh = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.15, 0.85, 3.6, 16, 1, true),
+        new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.16, side: THREE.DoubleSide, depthWrite: false })
+      );
+      irBeamMesh.rotation.x = Math.PI / 2;
+      irBeamMesh.position.set(-13, 1.85, -0.8);
+      irGrp.add(irBeamMesh);
+      registerPart("ir", irGrp);
+
+      // 6. HC-SR04 Ultrasonic Sensor (Aligned squarely at stalled car)
+      const usGrp = new THREE.Group();
+      const usBoard = new THREE.Mesh(new THREE.BoxGeometry(0.42, 2.0, 4.5), new THREE.MeshStandardMaterial({ color: 0x1d4ed8, roughness: 0.45 }));
+      usBoard.position.set(-3.1, 1.25, 3.0);
+      usGrp.add(usBoard);
+      const cylMat = new THREE.MeshStandardMaterial({ color: 0xdbeafe, metalness: 0.8, roughness: 0.25 });
+      [1.85, 4.15].forEach(z => {
+        const eye = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.7, 1.1, 18), cylMat);
+        eye.rotation.z = Math.PI / 2;
+        eye.position.set(-2.45, 1.25, z);
+        usGrp.add(eye);
+      });
+      usWaveGroup = new THREE.Group();
+      for (let i = 0; i < 3; i++) {
+        const arc = new THREE.Mesh(
+          new THREE.RingGeometry(0.5 + i * 0.45, 0.65 + i * 0.45, 20),
+          new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide, transparent: true, opacity: 0.35, depthWrite: false })
+        );
+        arc.rotation.y = Math.PI / 2;
+        arc.position.set(-1.5 + i * 2.2, 1.25, 3.0);
+        usWaveGroup.add(arc);
+      }
+      usGrp.add(usWaveGroup);
+      registerPart("ultrasonic", usGrp);
+
+      // 7. LM35 Temperature Sensor (Pressed against steel rail with black PVC tape)
+      lm35Group = new THREE.Group();
+      const lmBody = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.55, 14, 1, false, 0, Math.PI), new THREE.MeshStandardMaterial({ color: 0x111827 }));
+      lmBody.position.set(-7.5, 0.92, 2.02);
+      lm35Group.add(lmBody);
+      const pvcTape = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.14, 1.3), new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.3 }));
+      pvcTape.position.set(-7.5, 0.74, 2.45);
+      lm35Group.add(pvcTape);
+      registerPart("lm35", lm35Group);
+
+      // 8A. 27mm Brass Piezo Disc + Protection PCB
+      piezoDiscGroup = new THREE.Group();
+      const brassDisc = new THREE.Mesh(new THREE.CylinderGeometry(1.35, 1.35, 0.08, 28), new THREE.MeshStandardMaterial({ color: 0xd97706, metalness: 0.85, roughness: 0.25 }));
+      brassDisc.position.set(-7.5, 0.3, -2.95);
+      piezoDiscGroup.add(brassDisc);
+      const ceramic = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 0.95, 0.11, 24), new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.4 }));
+      ceramic.position.set(-7.5, 0.32, -2.95);
+      piezoDiscGroup.add(ceramic);
+      const protPcb = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.18, 1.8), new THREE.MeshStandardMaterial({ color: 0x15803d }));
+      protPcb.position.set(-7.5, 0.34, -5.2);
+      piezoDiscGroup.add(protPcb);
+      const zener = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.75, 10), new THREE.MeshStandardMaterial({ color: 0xf97316 }));
+      zener.rotation.z = Math.PI / 2; zener.position.set(-7.5, 0.56, -5.2);
+      piezoDiscGroup.add(zener);
+      shockWaveDisc = new THREE.Mesh(
+        new THREE.RingGeometry(1.4, 1.8, 32),
+        new THREE.MeshBasicMaterial({ color: 0xa78bfa, side: THREE.DoubleSide, transparent: true, opacity: 0, depthWrite: false })
+      );
+      shockWaveDisc.rotation.x = -Math.PI / 2;
+      shockWaveDisc.position.set(-7.5, 0.42, -2.95);
+      piezoDiscGroup.add(shockWaveDisc);
+      registerPart("piezo", piezoDiscGroup);
+
+      // 8B. SW-420 Vibration Module (with its own shockwave ring!)
+      sw420Group = new THREE.Group();
+      const swBoard = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.24, 1.4), new THREE.MeshStandardMaterial({ color: 0x1d4ed8 }));
+      swBoard.position.set(-7.5, 0.38, -3.2);
+      sw420Group.add(swBoard);
+      const swTube = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 1.3, 14), new THREE.MeshStandardMaterial({ color: 0x2563eb, metalness: 0.4 }));
+      swTube.rotation.z = Math.PI / 2; swTube.position.set(-8.3, 0.68, -3.2);
+      sw420Group.add(swTube);
+      const swPot = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.55, 0.65), new THREE.MeshStandardMaterial({ color: 0x0ea5e9 }));
+      swPot.position.set(-6.7, 0.72, -3.2);
+      sw420Group.add(swPot);
+      shockWaveSw = new THREE.Mesh(
+        new THREE.RingGeometry(1.4, 1.8, 32),
+        new THREE.MeshBasicMaterial({ color: 0xa78bfa, side: THREE.DoubleSide, transparent: true, opacity: 0, depthWrite: false })
+      );
+      shockWaveSw.rotation.x = -Math.PI / 2;
+      shockWaveSw.position.set(-7.5, 0.42, -3.2);
+      sw420Group.add(shockWaveSw);
+      sw420Group.userData.partKey = "piezo";
+      sw420Group.traverse(c => { c.userData.partKey = "piezo"; });
+      clickableGroups.push(sw420Group);
+      scene.add(sw420Group);
+
+      // 9. SG90 Servo Motor & Crossing Barrier Arm
+      const servoGrp = new THREE.Group();
+      const servoStand = new THREE.Mesh(new THREE.BoxGeometry(1.8, 2.2, 1.8), new THREE.MeshStandardMaterial({ color: 0x475569 }));
+      servoStand.position.set(-2.3, 1.35, -3.5);
+      servoStand.castShadow = true;
+      servoGrp.add(servoStand);
+      const servoBody = new THREE.Mesh(new THREE.BoxGeometry(1.2, 2.3, 2.2), new THREE.MeshStandardMaterial({ color: 0x0284c7, transparent: true, opacity: 0.9 }));
+      servoBody.position.set(-2.3, 2.7, -3.5);
+      servoGrp.add(servoBody);
+      servoArmPivot = new THREE.Group();
+      servoArmPivot.position.set(-1.6, 3.05, -3.5);
+      const armCan = document.createElement("canvas");
+      armCan.width = 32; armCan.height = 256;
+      const aCtx = armCan.getContext("2d");
+      for (let i = 0; i < 8; i++) {
+        aCtx.fillStyle = i % 2 === 0 ? "#ef4444" : "#f8fafc";
+        aCtx.fillRect(0, i * 32, 32, 32);
+      }
+      const armMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(0.26, 9.8, 0.56),
+        new THREE.MeshStandardMaterial({ map: new THREE.CanvasTexture(armCan), roughness: 0.45 })
+      );
+      armMesh.position.set(0, 4.7, 0);
+      armMesh.castShadow = true;
+      servoArmPivot.add(armMesh);
+      const horn = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.36, 16), new THREE.MeshStandardMaterial({ color: 0xf8fafc }));
+      horn.rotation.z = Math.PI / 2;
+      servoArmPivot.add(horn);
+      servoGrp.add(servoArmPivot);
+      registerPart("servo", servoGrp);
+
+      // 10. Signal Mast (Red & Green LEDs + subtle visibility halos)
+      const sigGrp = new THREE.Group();
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.22, 6.2, 12), new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.5 }));
+      pole.position.set(7.6, 3.35, -3.8);
+      pole.castShadow = true;
+      sigGrp.add(pole);
+      const sigBox = new THREE.Mesh(new THREE.BoxGeometry(1.15, 2.35, 0.8), new THREE.MeshStandardMaterial({ color: 0x0f172a }));
+      sigBox.position.set(7.6, 5.4, -3.8);
+      sigGrp.add(sigBox);
+      redLedMat = new THREE.MeshStandardMaterial({ color: 0x450a0a, emissive: 0x000000 });
+      greenLedMat = new THREE.MeshStandardMaterial({ color: 0x22c55e, emissive: 0x22c55e, emissiveIntensity: 1.3 });
+      const redLens = new THREE.Mesh(new THREE.SphereGeometry(0.32, 14, 14), redLedMat);
+      redLens.position.set(7.6, 5.92, -3.35);
+      sigGrp.add(redLens);
+      const grnLens = new THREE.Mesh(new THREE.SphereGeometry(0.32, 14, 14), greenLedMat);
+      grnLens.position.set(7.6, 4.9, -3.35);
+      sigGrp.add(grnLens);
+      redHalo = new THREE.Mesh(new THREE.SphereGeometry(0.68, 12, 12), new THREE.MeshBasicMaterial({ color: 0xef4444, transparent: true, opacity: 0, depthWrite: false }));
+      redHalo.position.copy(redLens.position);
+      sigGrp.add(redHalo);
+      greenHalo = new THREE.Mesh(new THREE.SphereGeometry(0.62, 12, 12), new THREE.MeshBasicMaterial({ color: 0x22c55e, transparent: true, opacity: 0.24, depthWrite: false }));
+      greenHalo.position.copy(grnLens.position);
+      sigGrp.add(greenHalo);
+      registerPart("signals", sigGrp);
+
+      // 11. 16×2 I2C LCD Module
+      const lcdGrp = new THREE.Group();
+      const lcdStand = new THREE.Mesh(new THREE.BoxGeometry(8.6, 3.8, 1.2), new THREE.MeshStandardMaterial({ color: 0x1e293b }));
+      lcdStand.position.set(13.5, 2.15, 10.6);
+      lcdStand.rotation.x = -0.25;
+      lcdStand.castShadow = true;
+      lcdGrp.add(lcdStand);
+      const lcdPcb = new THREE.Mesh(new THREE.BoxGeometry(8.2, 3.6, 0.35), new THREE.MeshStandardMaterial({ color: 0x15803d }));
+      lcdPcb.position.set(13.5, 2.25, 11.2);
+      lcdPcb.rotation.x = -0.25;
+      lcdGrp.add(lcdPcb);
+      const lcdCan = document.createElement("canvas");
+      lcdCan.width = 512; lcdCan.height = 160;
+      lcdCtx = lcdCan.getContext("2d");
+      lcdTexture = new THREE.CanvasTexture(lcdCan);
+      lcdTexture.anisotropy = 4;
+      const lcdFace = new THREE.Mesh(
+        new THREE.PlaneGeometry(7.2, 2.45),
+        new THREE.MeshBasicMaterial({ map: lcdTexture })
+      );
+      lcdFace.position.set(13.5, 2.31, 11.42);
+      lcdFace.rotation.x = -0.25;
+      lcdGrp.add(lcdFace);
+      registerPart("lcd", lcdGrp);
+
+      // 12. Color-coded Hookup Wires
+      const wires = new THREE.Group();
+      wires.add(makeWire([[-13, 1.1, -5.6], [-8, 0.45, -11], [9.5, 2.4, -11.5]], 0xfacc15));
+      wires.add(makeWire([[-2.3, 1.1, -4.2], [2, 0.45, -8.5], [10.4, 2.4, -11.5]], 0xf97316));
+      wires.add(makeWire([[-3.1, 0.65, 5.2], [2, 0.35, 8.2], [9.8, 0.35, 2], [11.5, 2.4, -11.5]], 0x38bdf8));
+      wires.add(makeWire([[-7.5, 0.55, 2.8], [0, 0.35, 6.5], [11.2, 2.4, -7.4]], 0xa855f7));
+      wires.add(makeWire([[13.5, 0.9, 10.0], [13.5, 0.38, 2], [12.4, 2.4, -7.4]], 0x22c55e));
+      wires.add(makeWire([[7.6, 0.45, -3.8], [16.5, 1.9, -6.8]], 0xef4444));
+      scene.add(wires);
+
+      // 13. Toy Train (wheels rest EXACTLY on rail top y = 0.79, gauge z = ±1.6)
+      trainGroup = new THREE.Group();
+      const locoBody = new THREE.Mesh(new THREE.BoxGeometry(5.8, 2.4, 2.7), new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.35 }));
+      locoBody.position.set(0, 1.65, 0); locoBody.castShadow = true; trainGroup.add(locoBody);
+      const cab = new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.25, 2.52), new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.38 }));
+      cab.position.set(-1.3, 3.05, 0); cab.castShadow = true; trainGroup.add(cab);
+      const cabWin = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.62, 2.58), new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.15, metalness: 0.4 }));
+      cabWin.position.set(-1.25, 3.1, 0); trainGroup.add(cabWin);
+      const chimney = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.42, 1.0, 14), new THREE.MeshStandardMaterial({ color: 0x18181b }));
+      chimney.position.set(1.8, 3.25, 0); trainGroup.add(chimney);
+      const headlight = new THREE.Mesh(new THREE.SphereGeometry(0.32, 12, 12), new THREE.MeshBasicMaterial({ color: 0xfef08a }));
+      headlight.position.set(2.96, 1.85, 0); trainGroup.add(headlight);
+      const coupler = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.25, 0.45), new THREE.MeshStandardMaterial({ color: 0x1e293b }));
+      coupler.position.set(-3.25, 0.9, 0); trainGroup.add(coupler);
+      const coach = new THREE.Mesh(new THREE.BoxGeometry(5.6, 2.35, 2.6), new THREE.MeshStandardMaterial({ color: 0x2563eb, roughness: 0.4 }));
+      coach.position.set(-6.4, 1.62, 0); coach.castShadow = true; trainGroup.add(coach);
+      const coachWin = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.65, 2.66), new THREE.MeshStandardMaterial({ color: 0xbae6fd, roughness: 0.18, metalness: 0.3 }));
+      coachWin.position.set(-6.4, 2.0, 0); trainGroup.add(coachWin);
+      const wheelMat = new THREE.MeshStandardMaterial({ color: 0x111827, metalness: 0.65 });
+      [-8.2, -4.6, -1.8, 1.8].forEach(wx => {
+        [-1.6, 1.6].forEach(wz => {
+          const w = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 0.26, 16), wheelMat);
+          w.rotation.x = Math.PI / 2; w.position.set(wx, 0.55, wz);
+          trainGroup.add(w);
+        });
+      });
+      trainGroup.position.set(appState.trainX, 0.79, 0);
+      registerPart("train", trainGroup);
+
+      // 14. Toy Car (wheels rest EXACTLY on sunboard top y = 0.25)
+      carGroup = new THREE.Group();
+      const carBody = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.05, 4.6), new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.3, metalness: 0.2 }));
+      carBody.position.set(0, 0.9, 0); carBody.castShadow = true; carGroup.add(carBody);
+      const carRoof = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.85, 2.3), new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.2 }));
+      carRoof.position.set(0, 1.8, -0.15); carRoof.castShadow = true; carGroup.add(carRoof);
+      const windshield = new THREE.Mesh(new THREE.BoxGeometry(2.26, 0.52, 2.36), new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.15, metalness: 0.45 }));
+      windshield.position.set(0, 1.72, -0.15); carGroup.add(windshield);
+      [[-1.35, -1.4], [1.35, -1.4], [-1.35, 1.4], [1.35, 1.4]].forEach(([cx, cz]) => {
+        const cw = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.3, 14), wheelMat);
+        cw.rotation.z = Math.PI / 2; cw.position.set(cx, 0.45, cz);
+        carGroup.add(cw);
+      });
+      carGroup.position.set(3.6, 0.25, 10.6);
+      registerPart("car", carGroup);
+
+      ensureLabelElements();
+
+      // ===== UNIFIED MULTI-TOUCH & POINTER CONTROLS (Android/iOS/Desktop) =====
+      raycaster = new THREE.Raycaster();
+      mouse = new THREE.Vector2();
+      const dom = renderer.domElement;
+      const activePointers = new Map(); // pointerId -> { x, y, button, shift }
+      let gestureMode = "none"; // "none" | "orbit" | "pan" | "pinch"
+      let downX = 0, downY = 0, downTime = 0, maxMoveDist = 0, multiTouchSeen = false;
+      let prevPinchDist = 0, prevMidX = 0, prevMidY = 0;
+
+      function clampTarget() {
+        desiredTarget.x = Math.max(-20, Math.min(20, desiredTarget.x));
+        desiredTarget.y = Math.max(0, Math.min(8, desiredTarget.y));
+        desiredTarget.z = Math.max(-14, Math.min(14, desiredTarget.z));
+      }
+
+      function applyPanDelta(dx, dy) {
+        const panScale = desiredSpherical.radius * 0.00145;
+        const right = new THREE.Vector3(Math.cos(desiredSpherical.theta), 0, -Math.sin(desiredSpherical.theta));
+        const forward = new THREE.Vector3(-Math.sin(desiredSpherical.theta), 0, -Math.cos(desiredSpherical.theta));
+        desiredTarget.addScaledVector(right, -dx * panScale);
+        desiredTarget.addScaledVector(forward, dy * panScale);
+        clampTarget();
+      }
+
+      function clearActiveCamPreset() {
+        document.querySelectorAll(".cam-btn[data-cam]").forEach(b => {
+          b.classList.remove("active");
+          b.setAttribute("aria-pressed", "false");
+        });
+      }
+
+      dom.addEventListener("contextmenu", e => e.preventDefault());
+
+      dom.addEventListener("pointerdown", e => {
+        try { dom.setPointerCapture(e.pointerId); } catch (_) {}
+        activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY, button: e.button, shift: e.shiftKey });
+
+        if (activePointers.size === 1) {
+          downX = e.clientX;
+          downY = e.clientY;
+          downTime = performance.now();
+          maxMoveDist = 0;
+          multiTouchSeen = false;
+          gestureMode = (e.button === 2 || e.shiftKey) ? "pan" : "orbit";
+        } else if (activePointers.size === 2) {
+          multiTouchSeen = true;
+          gestureMode = "pinch";
+          const pts = Array.from(activePointers.values());
+          prevPinchDist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+          prevMidX = (pts[0].x + pts[1].x) * 0.5;
+          prevMidY = (pts[0].y + pts[1].y) * 0.5;
+        }
+      });
+
+      dom.addEventListener("pointermove", e => {
+        const ptr = activePointers.get(e.pointerId);
+        if (!ptr) return;
+
+        const dx = e.clientX - ptr.x;
+        const dy = e.clientY - ptr.y;
+        ptr.x = e.clientX;
+        ptr.y = e.clientY;
+
+        if (activePointers.size === 1 && (gestureMode === "orbit" || gestureMode === "pan")) {
+          maxMoveDist = Math.max(maxMoveDist, Math.hypot(e.clientX - downX, e.clientY - downY));
+          if (maxMoveDist > 5) clearActiveCamPreset();
+          if (gestureMode === "orbit") {
+            desiredSpherical.theta -= dx * 0.0072;
+            desiredSpherical.phi = Math.max(0.08, Math.min(1.48, desiredSpherical.phi - dy * 0.0072));
+          } else {
+            applyPanDelta(dx, dy);
+          }
+        } else if (activePointers.size === 2) {
+          clearActiveCamPreset();
+          const pts = Array.from(activePointers.values());
+          const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+          const midX = (pts[0].x + pts[1].x) * 0.5;
+          const midY = (pts[0].y + pts[1].y) * 0.5;
+          if (prevPinchDist > 10 && dist > 10) {
+            const ratio = prevPinchDist / dist;
+            desiredSpherical.radius = Math.max(12, Math.min(86, desiredSpherical.radius * ratio));
+          }
+          applyPanDelta(midX - prevMidX, midY - prevMidY);
+          prevPinchDist = dist;
+          prevMidX = midX;
+          prevMidY = midY;
+        }
+      });
+
+      function endPointer(e, cancelled) {
+        if (!activePointers.has(e.pointerId)) return;
+        const wasSingle = activePointers.size === 1 && !multiTouchSeen && !cancelled;
+        activePointers.delete(e.pointerId);
+
+        if (activePointers.size === 1) {
+          // Smooth handoff back to 1-finger orbit without jump
+          gestureMode = "orbit";
+          prevPinchDist = 0;
+        } else if (activePointers.size === 0) {
+          gestureMode = "none";
+          prevPinchDist = 0;
+          if (wasSingle && maxMoveDist < 10 && (performance.now() - downTime) < 420) {
+            const rect = dom.getBoundingClientRect();
+            mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+            mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+            raycaster.setFromCamera(mouse, camera);
+            const hits = raycaster.intersectObjects(clickableGroups, true);
+            const visibleHit = hits.find(h => {
+              let o = h.object;
+              while (o) { if (!o.visible) return false; o = o.parent; }
+              return true;
+            });
+            if (visibleHit && visibleHit.object.userData.partKey) {
+              openInspector(visibleHit.object.userData.partKey);
+            } else if (appState.activeInspPart) {
+              closeInspector();
+            }
+          }
+        }
+      }
+
+      dom.addEventListener("pointerup", e => endPointer(e, false));
+      dom.addEventListener("pointercancel", e => endPointer(e, true));
+      dom.addEventListener("lostpointercapture", e => endPointer(e, true));
+
+      dom.addEventListener("wheel", e => {
+        e.preventDefault();
+        clearActiveCamPreset();
+        desiredSpherical.radius = Math.max(12, Math.min(86, desiredSpherical.radius + e.deltaY * 0.032));
+      }, { passive: false });
+
+      // Keyboard navigation on 3D viewport
+      container.addEventListener("keydown", e => {
+        const step = 0.14;
+        if (e.key === "ArrowLeft") { e.preventDefault(); desiredSpherical.theta -= step; clearActiveCamPreset(); }
+        else if (e.key === "ArrowRight") { e.preventDefault(); desiredSpherical.theta += step; clearActiveCamPreset(); }
+        else if (e.key === "ArrowUp") { e.preventDefault(); desiredSpherical.phi = Math.max(0.08, desiredSpherical.phi - step); clearActiveCamPreset(); }
+        else if (e.key === "ArrowDown") { e.preventDefault(); desiredSpherical.phi = Math.min(1.48, desiredSpherical.phi + step); clearActiveCamPreset(); }
+        else if (e.key === "+" || e.key === "=") { e.preventDefault(); desiredSpherical.radius = Math.max(12, desiredSpherical.radius - 4); clearActiveCamPreset(); }
+        else if (e.key === "-") { e.preventDefault(); desiredSpherical.radius = Math.min(86, desiredSpherical.radius + 4); clearActiveCamPreset(); }
+        else if (e.key === "r" || e.key === "R") { e.preventDefault(); moveCameraPreset("iso"); }
+      });
+
+      // Responsive ResizeObserver (handles rotation, split screen, sheet resizing)
+      const handleResize = () => {
+        if (!renderer || !camera) return;
+        const w = Math.max(1, container.clientWidth);
+        const h = Math.max(1, container.clientHeight);
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+        renderer.setSize(w, h);
+        syncDrawerUI();
+        resizeScopeCanvas();
+      };
+      if (typeof ResizeObserver !== "undefined") {
+        resizeObserver = new ResizeObserver(handleResize);
+        resizeObserver.observe(container);
+      }
+      window.addEventListener("resize", handleResize);
+      window.addEventListener("orientationchange", () => setTimeout(handleResize, 120));
+
+      // Apply aspect-aware initial framing
+      moveCameraPreset("iso");
+      spherical = { ...desiredSpherical };
+      camTarget.copy(desiredTarget);
+    }
+
+    window.__enable3D = function() {
+      build3DScene();
+      updateSensorVisibility();
+      uiCache.l0 = uiCache.l1 = "";
+    };
+
+    function updateSensorVisibility() {
+      if (!threeReady || !lm35Group) return;
+      lm35Group.visible = appState.mode !== "piezo";
+      piezoDiscGroup.visible = (appState.mode !== "thermal") && (appState.piezoType === "disc");
+      sw420Group.visible = (appState.mode !== "thermal") && (appState.piezoType === "sw420");
+      if (appState.activeInspPart) {
+        if ((appState.activeInspPart === "lm35" && !lm35Group.visible) ||
+            (appState.activeInspPart === "piezo" && appState.mode === "thermal")) {
+          closeInspector();
+        } else {
+          highlightParts([appState.activeInspPart]);
+        }
+      }
+    }
+
+    function drawLcd(line0, line1) {
+      const p0 = (line0 + "                ").slice(0, 16);
+      const p1 = (line1 + "                ").slice(0, 16);
+      if (p0 === uiCache.l0 && p1 === uiCache.l1) return;
+      uiCache.l0 = p0;
+      uiCache.l1 = p1;
+      domRefs.hudLcd.textContent = p0 + "\n" + p1;
+      if (!threeReady || !lcdCtx) return;
+      lcdCtx.fillStyle = "#0e3b6c";
+      lcdCtx.fillRect(0, 0, 512, 160);
+      lcdCtx.strokeStyle = "#38bdf8";
+      lcdCtx.lineWidth = 4;
+      lcdCtx.strokeRect(4, 4, 504, 152);
+      lcdCtx.fillStyle = "#d8f3ff";
+      lcdCtx.font = "bold 40px 'Courier New', monospace";
+      lcdCtx.fillText(p0, 22, 66);
+      lcdCtx.fillText(p1, 22, 126);
+      lcdTexture.needsUpdate = true;
+    }
+
+    function openInspector(partKey) {
+      const info = PARTS_INFO[partKey];
+      if (!info) return;
+      appState.activeInspPart = partKey;
+      domRefs.inspTitle.textContent = info.title;
+      domRefs.inspPin.textContent = info.pin;
+      domRefs.inspDesc.textContent = info.desc;
+      domRefs.inspViva.textContent = info.viva;
+      domRefs.inspCard.classList.add("visible");
+      if (threeReady) highlightParts([partKey]);
+      document.querySelectorAll("#quick-parts-chips .part-chip").forEach(ch => {
+        ch.classList.toggle("active", ch.textContent === info.short);
+      });
+    }
+
+    function closeInspector() {
+      appState.activeInspPart = null;
+      domRefs.inspCard.classList.remove("visible");
+      if (threeReady) highlightParts([]);
+      document.querySelectorAll("#quick-parts-chips .part-chip").forEach(ch => ch.classList.remove("active"));
+    }
+
+    document.getElementById("insp-close").addEventListener("click", closeInspector);
+
+    // ===== HiDPI OSCILLOSCOPE =====
+    const scopeCtx = domRefs.scopeCanvas.getContext("2d");
+    const scopeLen = 110;
+    const scopeTemp = new Array(scopeLen).fill(28.5);
+    const scopePiezo = new Array(scopeLen).fill(0);
+    const scopeDist = new Array(scopeLen).fill(100);
+    let lastScopePush = 0;
+
+    function resizeScopeCanvas() {
+      const rect = domRefs.scopeCanvas.getBoundingClientRect();
+      if (rect.width < 10 || rect.height < 10) return;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const targetW = Math.round(rect.width * dpr);
+      const targetH = Math.round(rect.height * dpr);
+      if (domRefs.scopeCanvas.width !== targetW || domRefs.scopeCanvas.height !== targetH) {
+        domRefs.scopeCanvas.width = targetW;
+        domRefs.scopeCanvas.height = targetH;
+      }
+      scopeCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    function drawScope(now) {
+      if (now - lastScopePush > 80) {
+        lastScopePush = now;
+        scopeTemp.push(appState.railTempC); scopeTemp.shift();
+        scopePiezo.push(appState.piezoVoltage); scopePiezo.shift();
+        scopeDist.push(Math.min(100, appState.roadDistCm)); scopeDist.shift();
+      }
+      const rect = domRefs.scopeCanvas.getBoundingClientRect();
+      const w = rect.width, h = rect.height;
+      if (w < 10 || h < 10) return;
+
+      scopeCtx.fillStyle = "#070b12";
+      scopeCtx.fillRect(0, 0, w, h);
+
+      // Subtle grid lines
+      scopeCtx.strokeStyle = "#162235";
+      scopeCtx.lineWidth = 1;
+      for (let i = 1; i < 4; i++) {
+        const y = (h / 4) * i;
+        scopeCtx.beginPath(); scopeCtx.moveTo(0, y); scopeCtx.lineTo(w, y); scopeCtx.stroke();
+      }
+
+      // Threshold line (40°C for thermal/hybrid, 0.88V for piezo)
+      scopeCtx.setLineDash([4, 4]);
+      if (appState.mode === "piezo") {
+        const ty = h - (0.88 / 5.2) * (h - 10) - 5;
+        scopeCtx.strokeStyle = "rgba(167, 139, 250, 0.55)";
+        scopeCtx.beginPath(); scopeCtx.moveTo(0, ty); scopeCtx.lineTo(w, ty); scopeCtx.stroke();
+      } else {
+        const ty = h - ((40 - 15) / 45) * (h - 10) - 5;
+        scopeCtx.strokeStyle = "rgba(239, 68, 68, 0.5)";
+        scopeCtx.beginPath(); scopeCtx.moveTo(0, ty); scopeCtx.lineTo(w, ty); scopeCtx.stroke();
+      }
+      scopeCtx.setLineDash([]);
+
+      // Distance line (Blue)
+      scopeCtx.strokeStyle = "#38bdf8";
+      scopeCtx.lineWidth = 1.6;
+      scopeCtx.beginPath();
+      scopeDist.forEach((v, i) => {
+        const x = (i / (scopeLen - 1)) * w;
+        const y = h - (v / 105) * (h - 10) - 5;
+        if (i === 0) scopeCtx.moveTo(x, y); else scopeCtx.lineTo(x, y);
+      });
+      scopeCtx.stroke();
+
+      // Temperature line (Amber) in thermal & hybrid
+      if (appState.mode !== "piezo") {
+        scopeCtx.strokeStyle = "#fcd34d";
+        scopeCtx.lineWidth = 2;
+        scopeCtx.beginPath();
+        scopeTemp.forEach((v, i) => {
+          const x = (i / (scopeLen - 1)) * w;
+          const y = h - ((Math.max(15, Math.min(60, v)) - 15) / 45) * (h - 10) - 5;
+          if (i === 0) scopeCtx.moveTo(x, y); else scopeCtx.lineTo(x, y);
+        });
+        scopeCtx.stroke();
+      }
+
+      // Piezo line (Violet) in piezo & hybrid
+      if (appState.mode !== "thermal") {
+        scopeCtx.strokeStyle = "#c4b5fd";
+        scopeCtx.lineWidth = 2;
+        scopeCtx.beginPath();
+        scopePiezo.forEach((v, i) => {
+          const x = (i / (scopeLen - 1)) * w;
+          const y = h - (Math.min(5.2, v) / 5.2) * (h - 10) - 5;
+          if (i === 0) scopeCtx.moveTo(x, y); else scopeCtx.lineTo(x, y);
+        });
+        scopeCtx.stroke();
+      }
+    }
+
+    // ===== UI EVENT WIRING =====
+    function syncModeUI() {
+      document.querySelectorAll("#mode-selector .seg-btn").forEach(b => {
+        const active = b.dataset.mode === appState.mode;
+        b.classList.toggle("active", active);
+        b.setAttribute("aria-pressed", String(active));
+      });
+      document.querySelectorAll("#piezo-type-selector .seg-btn").forEach(b => {
+        const active = b.dataset.ptype === appState.piezoType;
+        b.classList.toggle("active", active);
+        b.setAttribute("aria-pressed", String(active));
+      });
+      document.getElementById("piezo-hw-wrap").style.display = appState.mode === "thermal" ? "none" : "block";
+      document.getElementById("ctrl-thermal-box").style.display = appState.mode === "piezo" ? "none" : "block";
+      document.getElementById("ctrl-piezo-box").style.display = appState.mode === "thermal" ? "none" : "block";
+      domRefs.mThirdLbl.textContent = appState.mode === "piezo" ? "Piezo Peak" : "LM35 Temp";
+      domRefs.lcdModeBadge.textContent = appState.mode === "piezo" ? "5V REF" : "1.1V AREF";
+      domRefs.scopeLegend.innerHTML = appState.mode === "thermal"
+        ? '<span style="color:#fcd34d;">● Temp</span><span style="color:#38bdf8;">● Dist</span>'
+        : appState.mode === "piezo"
+          ? '<span style="color:#c4b5fd;">● Piezo V</span><span style="color:#38bdf8;">● Dist</span>'
+          : '<span style="color:#fcd34d;">● Temp</span><span style="color:#c4b5fd;">● Piezo</span><span style="color:#38bdf8;">● Dist</span>';
+
+      if (appState.mode === "piezo") appState.overheatActive = false;
+      if (appState.mode === "thermal") { appState.piezoShockActive = false; appState.piezoVoltage = 0; }
+      uiCache.third = "";
+      updateSensorVisibility();
+      renderPinout();
+      renderQuickPartChips();
+      renderCodeTab();
+    }
+
+    document.querySelectorAll("#mode-selector .seg-btn").forEach(b => b.addEventListener("click", () => {
+      appState.mode = b.dataset.mode;
+      syncModeUI();
+    }));
+    document.querySelectorAll("#piezo-type-selector .seg-btn").forEach(b => b.addEventListener("click", () => {
+      appState.piezoType = b.dataset.ptype;
+      syncModeUI();
+    }));
+
+    // Accessible Tabs with Arrow Key support
+    const tabBtns = Array.from(document.querySelectorAll(".tab-btn"));
+    function activateTab(btn) {
+      tabBtns.forEach(b => {
+        const active = b === btn;
+        b.classList.toggle("active", active);
+        b.setAttribute("aria-selected", String(active));
+        const panel = document.getElementById("tab-" + b.dataset.tab);
+        panel.classList.toggle("active", active);
+        panel.hidden = !active;
+      });
+      if (btn.dataset.tab === "sim") resizeScopeCanvas();
+    }
+    tabBtns.forEach((btn, idx) => {
+      btn.addEventListener("click", () => activateTab(btn));
+      btn.addEventListener("keydown", e => {
+        let next = idx;
+        if (e.key === "ArrowRight") next = (idx + 1) % tabBtns.length;
+        else if (e.key === "ArrowLeft") next = (idx - 1 + tabBtns.length) % tabBtns.length;
+        else return;
+        e.preventDefault();
+        tabBtns[next].focus();
+        activateTab(tabBtns[next]);
+      });
+    });
+
+    document.querySelectorAll(".cam-btn[data-cam]").forEach(btn => {
+      btn.addEventListener("click", () => moveCameraPreset(btn.dataset.cam));
+    });
+    document.getElementById("btn-cam-reset").addEventListener("click", () => {
+      moveCameraPreset("iso");
+      showToast("Camera reset to Isometric view");
+    });
+    domRefs.btnLabels.addEventListener("click", function() {
+      appState.showLabels = !appState.showLabels;
+      this.classList.toggle("active", appState.showLabels);
+      this.setAttribute("aria-pressed", String(appState.showLabels));
+    });
+
+    // Global Escape closes inspector or mobile drawer
+    document.addEventListener("keydown", e => {
+      if (e.key === "Escape") {
+        if (appState.activeInspPart) closeInspector();
+        else if (drawerOpen && isSmallViewport()) setDrawerOpen(false);
+      }
+    });
+
+    domRefs.btnAudio.addEventListener("click", function() {
+      appState.audioOn = !appState.audioOn;
+      if (appState.audioOn) ensureAudio();
+      domRefs.txtAudio.textContent = appState.audioOn ? "Sound On" : "Sound Off";
+      domRefs.iconAudio.innerHTML = appState.audioOn
+        ? '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>'
+        : '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/>';
+      this.classList.toggle("active", appState.audioOn);
+      this.setAttribute("aria-pressed", String(appState.audioOn));
+    });
+
+    document.getElementById("btn-train-run").addEventListener("click", () => {
+      appState.trainX = -24;
+      appState.trainActiveRun = true;
+      showToast("Train dispatched along steel track!");
+      if (isPortraitPhone() && sheetExpanded) { sheetExpanded = false; syncDrawerUI(); }
+    });
+
+    domRefs.btnLoop.addEventListener("click", function() {
+      appState.trainLoop = !appState.trainLoop;
+      this.textContent = appState.trainLoop ? "Loop: ON" : "Loop: OFF";
+      this.classList.toggle("active", appState.trainLoop);
+      this.setAttribute("aria-pressed", String(appState.trainLoop));
+      if (appState.trainLoop && !appState.trainActiveRun) {
+        appState.trainX = -24;
+        appState.trainActiveRun = true;
+      }
+    });
+
+    domRefs.btnCar.addEventListener("click", function() {
+      appState.carStuck = !appState.carStuck;
+      this.textContent = appState.carStuck ? "Car on Track: STUCK!" : "Car on Track: OFF";
+      this.classList.toggle("danger", appState.carStuck);
+      this.classList.toggle("amber", !appState.carStuck);
+      this.setAttribute("aria-pressed", String(appState.carStuck));
+    });
+
+    domRefs.tempSlider.addEventListener("input", () => {
+      appState.railTempC = parseFloat(domRefs.tempSlider.value);
+      domRefs.lblTempSlider.textContent = appState.railTempC.toFixed(1) + "°C";
+    });
+    document.getElementById("btn-warm-spoon").addEventListener("click", () => {
+      appState.railTempC = 44.0;
+      domRefs.tempSlider.value = "44.0";
+      domRefs.lblTempSlider.textContent = "44.0°C";
+    });
+    document.getElementById("btn-cool-rail").addEventListener("click", () => {
+      appState.railTempC = 28.0;
+      domRefs.tempSlider.value = "28.0";
+      domRefs.lblTempSlider.textContent = "28.0°C";
+    });
+
+    document.getElementById("btn-piezo-shock").addEventListener("click", () => {
+      appState.piezoVoltage = 4.6;
+      appState.piezoShockActive = true;
+      appState.piezoShockEndMs = performance.now() + 5000;
+      showToast("Rail impact spike: 4.6V clamped by 5.1V Zener!");
+    });
+    document.getElementById("btn-piezo-clear").addEventListener("click", () => {
+      appState.piezoShockActive = false;
+      appState.piezoVoltage = 0;
+    });
+
+    document.getElementById("btn-reset-all").addEventListener("click", () => {
+      appState.trainActiveRun = false;
+      appState.trainLoop = false;
+      appState.trainX = -24;
+      appState.lastTrainSeenMs = -99999;
+      appState.carStuck = false;
+      appState.railTempC = 28.5;
+      domRefs.tempSlider.value = "28.5";
+      domRefs.lblTempSlider.textContent = "28.5°C";
+      appState.overheatActive = false;
+      appState.piezoShockActive = false;
+      appState.piezoVoltage = 0;
+      domRefs.btnLoop.textContent = "Loop: OFF";
+      domRefs.btnLoop.classList.remove("active");
+      domRefs.btnLoop.setAttribute("aria-pressed", "false");
+      domRefs.btnCar.textContent = "Car on Track: OFF";
+      domRefs.btnCar.classList.remove("danger");
+      domRefs.btnCar.classList.add("amber");
+      domRefs.btnCar.setAttribute("aria-pressed", "false");
+      showToast("Simulation reset to IDLE.");
+    });
+
+    // Reliable Clipboard Copy (works on iOS Safari, Android WebView & file://)
+    function fallbackCopy(text, okMsg) {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.setAttribute("readonly", "");
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      try { ta.setSelectionRange(0, text.length); } catch (_) {}
+      let ok = false;
+      try { ok = document.execCommand("copy"); } catch (_) {}
+      ta.remove();
+      showToast(ok ? okMsg : "Select and copy the code manually.");
+    }
+
+    document.getElementById("btn-copy-code").addEventListener("click", () => {
+      const code = getArduinoCode();
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(code)
+          .then(() => showToast("Arduino code copied to clipboard!"))
+          .catch(() => fallbackCopy(code, "Arduino code copied!"));
+      } else {
+        fallbackCopy(code, "Arduino code copied!");
+      }
+    });
+
+    // iOS Safari safe .ino Download (delayed revokeObjectURL)
+    document.getElementById("btn-dl-ino").addEventListener("click", () => {
+      const blob = new Blob([getArduinoCode()], { type: "text/plain;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `d6_3_railway_guard_${appState.mode}.ino`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+      showToast("Downloaded .ino sketch!");
+    });
+
+    // Native Share Sheet on Android/iOS with Clipboard fallback
+    document.getElementById("btn-share").addEventListener("click", () => {
+      const url = new URL(window.location.href);
+      url.searchParams.set("mode", appState.mode);
+      url.searchParams.set("sensor", appState.piezoType);
+      const isFile = url.protocol === "file:";
+
+      if (!isFile && navigator.share) {
+        navigator.share({
+          title: "Smart Railway Crossing & Track Guard 3D (D6_3)",
+          text: "Interactive 3D simulator for our Arduino Railway Crossing & Track Guard prototype.",
+          url: url.toString()
+        }).catch(() => {});
+        return;
+      }
+      if (isFile) {
+        showToast("Send this HTML file via WhatsApp/Drive, or host on GitHub Pages!");
+        return;
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(url.toString())
+          .then(() => showToast("Shareable link copied!"))
+          .catch(() => fallbackCopy(url.toString(), "Shareable link copied!"));
+      } else {
+        fallbackCopy(url.toString(), "Shareable link copied!");
+      }
+    });
+
+    // ===== INIT =====
+    if (threeReady) build3DScene();
+    syncModeUI();
+    syncDrawerUI();
+    resizeScopeCanvas();
+
+    let lastFrame = performance.now();
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) setSound(false, 1200);
+      else lastFrame = performance.now();
+    });
+
+    function animate(now) {
+      requestAnimationFrame(animate);
+      if (document.hidden) return;
+      const dt = Math.min(0.05, Math.max(0, (now - lastFrame) / 1000));
+      lastFrame = now;
+
+      // 1. Train Physics
+      if (appState.trainActiveRun) {
+        appState.trainX += dt * 7.8;
+        if (appState.trainX > 28) {
+          if (appState.trainLoop) appState.trainX = -24;
+          else { appState.trainActiveRun = false; appState.trainX = -24; }
+        }
+      }
+      appState.irTriggered = appState.trainActiveRun && (appState.trainX + 3 >= -13.5) && (appState.trainX - 9 <= -12.5);
+      if (appState.irTriggered) appState.lastTrainSeenMs = now;
+      const elapsedSinceIR = now - appState.lastTrainSeenMs;
+      const trainActive = appState.irTriggered || (elapsedSinceIR >= 0 && elapsedSinceIR < 4500);
+      appState.gateHoldRemainingMs = appState.irTriggered ? 4500 : (trainActive ? Math.max(0, 4500 - elapsedSinceIR) : 0);
+
+      // 2. Car position & HC-SR04 Ultrasonic
+      const targetCarZ = appState.carStuck ? 1.8 : 10.6;
+      if (threeReady && carGroup) {
+        carGroup.position.z += (targetCarZ - carGroup.position.z) * Math.min(1, dt * 7);
+      }
+      appState.roadDistCm = appState.carStuck ? (6.4 + Math.sin(now * 0.004) * 0.2) : 999.0;
+
+      // 3. Thermal Hysteresis (40°C ON / 38°C OFF)
+      if (appState.mode !== "piezo") {
+        if (appState.railTempC >= 40.0) appState.overheatActive = true;
+        else if (appState.railTempC <= 38.0) appState.overheatActive = false;
+      } else {
+        appState.overheatActive = false;
+      }
+
+      // 4. Piezo decay & latch
+      if (appState.mode !== "thermal") {
+        appState.piezoVoltage = Math.max(0, appState.piezoVoltage - dt * 2.2);
+        if (appState.piezoShockActive && now > appState.piezoShockEndMs) appState.piezoShockActive = false;
+        const pTxt = appState.piezoVoltage.toFixed(2) + " V";
+        if (pTxt !== uiCache.piezoTxt) {
+          uiCache.piezoTxt = pTxt;
+          domRefs.lblPiezoVal.textContent = pTxt;
+        }
+      }
+
+      // 5. Priority Tree
+      let l0 = "", l1 = "", alarmMode = 0, alarmFreq = 1200, pillCls = "", pillText = "";
+      if (appState.overheatActive) {
+        appState.systemState = "OVERHEAT"; appState.targetAngle = 90; alarmMode = 2; alarmFreq = 2000;
+        l0 = "ALERT:RAIL HEAT!"; l1 = `Temp: ${appState.railTempC.toFixed(1)} C`;
+        pillCls = "danger"; pillText = "STATE 1: TRACK OVERHEAT LOCK (≥40°C)";
+      } else if (appState.piezoShockActive) {
+        appState.systemState = "SHOCK"; appState.targetAngle = 90; alarmMode = 2; alarmFreq = 2200;
+        l0 = "ALERT:RAIL SHOCK"; l1 = "TRACK VIBRATION!";
+        pillCls = "danger"; pillText = "STATE 1B: PIEZO RAIL SHOCK DETECTED";
+      } else if (trainActive && appState.roadDistCm < 15.0) {
+        appState.systemState = "CAR_STUCK"; appState.targetAngle = 90; alarmMode = 2; alarmFreq = 2500;
+        l0 = "DANGER:CAR STUCK"; l1 = `Dist:${Math.round(appState.roadDistCm).toString().padStart(2, " ")}cm ALERT!`;
+        pillCls = "danger"; pillText = "STATE 2: DANGER — CAR STUCK ON TRACKS!";
+      } else if (trainActive) {
+        appState.systemState = "TRAIN_COMING"; appState.targetAngle = 90; alarmMode = 1; alarmFreq = 1200;
+        l0 = "GATE: CLOSED"; l1 = "TRAIN COMING!";
+        pillCls = "warn"; pillText = "STATE 3: TRAIN APPROACHING — GATE CLOSED";
+      } else {
+        appState.systemState = "IDLE"; appState.targetAngle = 0; alarmMode = 0;
+        l0 = appState.roadDistCm < 15.0 ? "GATE:OPEN (BUSY)" : "GATE:OPEN CLEAR";
+        const dStr = appState.roadDistCm > 99 ? ">99" : Math.round(appState.roadDistCm).toString().padStart(2, " ");
+        l1 = appState.mode === "piezo" ? `PZ:OK D:${dStr}cm` : `T:${appState.railTempC.toFixed(1)}C D:${dStr}cm`;
+        pillText = "STATE 4: IDLE — GATE OPEN CLEAR";
+      }
+
+      if (pillCls !== uiCache.pillClass) {
+        uiCache.pillClass = pillCls;
+        domRefs.hudPill.className = "state-pill" + (pillCls ? " " + pillCls : "");
+      }
+      if (pillText !== uiCache.pillText) {
+        uiCache.pillText = pillText;
+        domRefs.hudPillText.textContent = pillText;
+      }
+
+      // 6. Smooth Servo Sweep
+      if (appState.servoAngle < appState.targetAngle) {
+        appState.servoAngle = Math.min(appState.targetAngle, appState.servoAngle + dt * 210);
+      } else if (appState.servoAngle > appState.targetAngle) {
+        appState.servoAngle = Math.max(appState.targetAngle, appState.servoAngle - dt * 210);
+      }
+
+      // 7. Buzzer Pulse Logic
+      if (alarmMode === 2) {
+        appState.beepOn = true;
+      } else if (alarmMode === 1) {
+        if (now - appState.lastBeepToggle >= 250) { appState.lastBeepToggle = now; appState.beepOn = !appState.beepOn; }
+      } else {
+        appState.beepOn = false;
+      }
+      setSound(appState.beepOn, alarmFreq);
+
+      // 8. Dirty-checked HUD updates & LCD
+      drawLcd(l0, l1);
+      const servoTxt = Math.round(appState.servoAngle) + "°";
+      if (servoTxt !== uiCache.servo) { uiCache.servo = servoTxt; domRefs.mServo.textContent = servoTxt; }
+      const distTxt = appState.roadDistCm > 99 ? ">99 cm" : appState.roadDistCm.toFixed(1) + " cm";
+      if (distTxt !== uiCache.dist) { uiCache.dist = distTxt; domRefs.mDist.textContent = distTxt; }
+      const thirdTxt = appState.mode === "piezo" ? (appState.piezoVoltage.toFixed(2) + " V") : (appState.railTempC.toFixed(1) + "°C");
+      if (thirdTxt !== uiCache.third) { uiCache.third = thirdTxt; domRefs.mThirdVal.textContent = thirdTxt; }
+      const holdSec = appState.gateHoldRemainingMs / 1000;
+      const holdTxt = holdSec.toFixed(1) + " s";
+      if (holdTxt !== uiCache.holdTxt) {
+        uiCache.holdTxt = holdTxt;
+        domRefs.mHoldTxt.textContent = holdTxt;
+        domRefs.mHoldProg.setAttribute("aria-valuenow", holdSec.toFixed(1));
+      }
+      const holdPct = Math.round((appState.gateHoldRemainingMs / 4500) * 100);
+      if (holdPct !== uiCache.holdPct) {
+        uiCache.holdPct = holdPct;
+        domRefs.mHoldBar.style.width = holdPct + "%";
+      }
+
+      drawScope(now);
+
+      // 9. Update 3D Scene
+      if (threeReady && renderer) {
+        trainGroup.position.x = appState.trainX;
+        servoArmPivot.rotation.z = -(appState.servoAngle * Math.PI) / 180;
+
+        // Signal LEDs + Halos
+        const redOn = appState.systemState !== "IDLE";
+        redLedMat.color.setHex(redOn ? 0xef4444 : 0x450a0a);
+        redLedMat.emissive.setHex(redOn ? 0xef4444 : 0x000000);
+        redLedMat.emissiveIntensity = redOn ? 1.6 : 0;
+        redHalo.material.opacity = redOn ? (0.28 + Math.sin(now * 0.012) * 0.08) : 0;
+        greenLedMat.color.setHex(!redOn ? 0x22c55e : 0x052e16);
+        greenLedMat.emissive.setHex(!redOn ? 0x22c55e : 0x000000);
+        greenLedMat.emissiveIntensity = !redOn ? 1.3 : 0;
+        greenHalo.material.opacity = !redOn ? 0.24 : 0;
+
+        // IR Beam
+        irLedMat.color.setHex(appState.irTriggered ? 0x22c55e : 0x1e293b);
+        irBeamMesh.material.color.setHex(appState.irTriggered ? 0xef4444 : 0x38bdf8);
+        irBeamMesh.material.opacity = appState.irTriggered ? 0.45 : 0.14;
+
+        // Steel Rail Thermal Glow
+        const heatRatio = Math.max(0, Math.min(1, (appState.railTempC - 34) / 16));
+        railMat.emissive.setRGB(heatRatio * 0.85, heatRatio * 0.18, 0);
+
+        // Ultrasonic Pulse Rings
+        usWaveGroup.children.forEach((ring, i) => {
+          const phase = (now * 0.002 + i * 0.33) % 1;
+          ring.position.x = -1.6 + phase * (appState.carStuck ? 4.1 : 8.5);
+          ring.material.color.setHex(appState.carStuck ? 0xf59e0b : 0x38bdf8);
+          ring.material.opacity = (1 - phase) * 0.55;
+        });
+
+        // Buzzer Ripple
+        if (appState.beepOn) {
+          const p = (now * 0.004) % 1;
+          buzzerWaveMesh.scale.setScalar(1 + p * 2.2);
+          buzzerWaveMesh.material.opacity = (1 - p) * 0.78;
+        } else {
+          buzzerWaveMesh.material.opacity = 0;
+        }
+
+        // Piezo Shockwave (both 27mm Disc & SW-420!)
+        const activeWave = appState.piezoType === "sw420" ? shockWaveSw : shockWaveDisc;
+        const inactiveWave = appState.piezoType === "sw420" ? shockWaveDisc : shockWaveSw;
+        if (inactiveWave) inactiveWave.material.opacity = 0;
+        if (activeWave) {
+          if (appState.piezoShockActive) {
+            const p = (now * 0.003) % 1;
+            activeWave.scale.setScalar(1 + p * 3.0);
+            activeWave.material.opacity = (1 - p) * 0.88;
+          } else {
+            activeWave.material.opacity = 0;
+          }
+        }
+
+        // Highlight rings pulse + track moving train/car
+        if (highlightEntries.length) {
+          const pulse = prefersReducedMotion ? 1 : (0.96 + Math.sin(now * 0.006) * 0.06);
+          highlightEntries.forEach(entry => {
+            entry.ring.scale.setScalar(pulse);
+            if (entry.isMoving) {
+              const grp = getActivePartGroup(entry.partKey);
+              if (grp) {
+                entry.ring.position.x = entry.partKey === "train" ? grp.position.x - 3.15 : grp.position.x;
+                entry.ring.position.z = grp.position.z;
+              }
+            }
+          });
+        }
+
+        // Smooth Camera Lerp
+        const lerpF = prefersReducedMotion ? 1 : 0.12;
+        spherical.radius += (desiredSpherical.radius - spherical.radius) * lerpF;
+        spherical.theta  += (desiredSpherical.theta  - spherical.theta)  * lerpF;
+        spherical.phi    += (desiredSpherical.phi    - spherical.phi)    * lerpF;
+        camTarget.lerp(desiredTarget, lerpF);
+
+        camera.position.set(
+          camTarget.x + spherical.radius * Math.sin(spherical.phi) * Math.sin(spherical.theta),
+          camTarget.y + spherical.radius * Math.cos(spherical.phi),
+          camTarget.z + spherical.radius * Math.sin(spherical.phi) * Math.cos(spherical.theta)
+        );
+        camera.lookAt(camTarget);
+
+        update3DLabels();
+        renderer.render(scene, camera);
+      }
+    }
+    requestAnimationFrame(animate);
+  };
+})();
+</script>
+</body>
+</html>
