@@ -1,6 +1,6 @@
 # Multi-Sensor Railway Crossing & Thermal Track Guard (`Shlok Maurya`)
 
-An interactive, single-file **3D WebGL prototype simulator** for the **45 × 30 cm** Arduino UNO R3 Smart Railway Crossing & Track Guard project. Built to run smoothly on **Android**, **iOS**, and **desktop** browsers with full touch gestures, accessible keyboard navigation, live telemetry, pinout reference, build guide, and ready-to-upload Arduino sketches.
+An interactive, single-file **3D WebGL prototype simulator** for the **45 × 30 cm** Arduino UNO R3 4-Sensor Smart Railway Crossing & Track Guard project (**IR + HC-SR04 + LM35 + MQ-2 Gas & Smoke**, with optional **SW-420** vibration module on `D8`). Built to run smoothly on **Android**, **iOS**, and **desktop** browsers as well as directly via `file://`.
 
 > **Live Interactive Demo (Android, iOS & Desktop):**
 > **[https://mauryashlok09-cmyk.github.io/railway-guard-3d/](https://mauryashlok09-cmyk.github.io/railway-guard-3d/)**
@@ -9,26 +9,22 @@ An interactive, single-file **3D WebGL prototype simulator** for the **45 × 30 
 
 ## Features
 
-- **Real-time 3D Prototype Scene (Three.js r128)**
+- **Real-time 3D Prototype Scene (Three.js r128, classic global UMD)**
   - Scale **45 × 30 cm** sunboard base with road markings, crossing stop lines, wooden sleepers, and stainless steel ruler rails.
+  - Realistic **3D MQ-2 Gas & Smoke Sensor Module** raised on header pins for airflow, with cylindrical metallic `SnO₂` mesh dome, blue trimmer potentiometer, `LM393` comparator, `PWR` & `DO` LEDs, visibly capped **`AO` (`N/C`)** pin, and **animated smoke/vapor particles** during smoke alerts.
   - Animated miniature toy train, crossing car, SG90 barrier arm, Red/Green signal mast with visibility halos, IR beam indicator, ultrasonic pulse rings, active buzzer ripples, and thermal rail glow.
-  - Toggleable **3D part labels** and click/tap **Component Inspector** with pin mappings and viva tips.
-- **3 Hardware Modes**
-  - **Thermal LM35** — `1.1V` internal `AREF` with 5-sample moving average and `40°C / 38°C` hysteresis.
-  - **Piezo Only** — Switch between **27 mm Brass Disc + Protection PCB (`A1`)** or **SW-420 Vibration Module (`D3`)**.
-  - **Hybrid Both** — Combines LM35 overheat lock, Piezo rail shock latch, Ultrasonic obstacle detection, and IR train detection in a strict safety priority tree.
-- **Live Telemetry & Documentation Tabs**
-  - **Live Sim:** Simulated `16×2` I2C LCD (`0x27`), servo angle, HC-SR04 distance, gate hold timer (`4.5 s`), HiDPI real-time oscilloscope, and Quick Inspect part chips.
-  - **Build (6):** Interactive 6-stage assembly checklist that highlights parts in 3D and focuses the camera.
-  - **Pinout:** Clickable/keyboard-accessible Arduino UNO R3 pinout table + key viva physics formulas.
-  - **Code:** Mode-aware `.ino` Arduino sketches with one-click **Copy Code** and iOS/Android-safe **Download `.ino`**.
-- **Mobile & Accessibility First (Android / iOS / Desktop)**
-  - Safe-area inset support (`viewport-fit=cover`, `100dvh`) for notches, Dynamic Island, and gesture bars.
-  - **Portrait phone:** Expandable, swipeable bottom sheet so the 3D scene stays visible above the controls.
-  - **Landscape phone:** Compact slide-over side drawer with backdrop and `Escape` dismissal.
-  - Unified multi-touch gestures (1-finger orbit, 2-finger pinch-zoom, 2-finger pan, single-tap inspect) with `pointercancel` recovery.
-  - Semantic landmarks, ARIA `tablist` / `tabpanel` navigation, `:focus-visible` rings, `prefers-reduced-motion`, and keyboard camera controls.
-  - Native **Web Share API** integration on mobile browsers.
+  - Toggleable **3D part labels** and clickable/tappable **Component Inspector** with pinouts, working principles, heater power notes, calibration, and lab-safe Test T8 instructions.
+- **5-State Safety Priority Tree (1:1 Match with Arduino `.ino`)**
+  1. **`SMOKE_ALERT`** — MQ-2 `DO` LOW (`80 ms` debounce) or Smoke sim ON → Gate `90°`, Red ON, continuous buzzer (`2200 Hz`), LCD: `ALERT:FIRE/SMOKE` / `CROSSING LOCKED!`
+  2. **`OVERHEAT`** — LM35 `≥ 40.0°C` (clears `≤ 38.0°C`) → Gate `90°`, Red ON, continuous buzzer (`2000 Hz`), LCD: `ALERT:RAIL HEAT!` / `Temp: XX.X C`
+  3. **`CAR_STUCK`** — `trainActive` AND `dist < 15.0 cm` → Gate `90°`, Red ON, continuous buzzer (`2500 Hz`), LCD: `DANGER:CAR STUCK` / `Dist:XXcm ALERT!`
+  4. **`TRAIN_COMING`** — IR debounced LOW (`60 ms`) or `4.5 s` `GATE_HOLD_MS` → Gate `90°`, Red ON, pulsed buzzer (`250 ms`, `1200 Hz`), LCD: `GATE: CLOSED` / `TRAIN COMING!`
+  5. **`IDLE`** — Safe default → Gate `0°`, Green ON, buzzer OFF, LCD: `GATE:OPEN CLEAR` (or `GATE:OPEN (BUSY)`) / `T:XX.XC D:XXcm`
+- **Live Telemetry, Serial Monitor & Documentation Tabs**
+  - **Live Sim:** `16×2` I2C LCD (`0x27`), servo angle, HC-SR04 distance, LM35 temp, MQ-2 status badge, `4.5 s` hold timer, 5-state priority display (showing `OVERRIDDEN` badges), HiDPI oscilloscope with digital **Smoke** trace, interactive **Serial Monitor Simulator** (`s`, `t`, `h`, `f`, `r`), and Quick Inspect chips.
+  - **Build (7):** Interactive 7-stage guide covering MQ-2 clearance (`1–2 cm`), `AO N/C` wiring, `9V 1A` power, `1–2 min` warm-up + pot calibration, and **Test T8** (lab-safe alcohol swab).
+  - **Pinout & Schematic:** Clickable UNO R3 pinout table, **inline SVG wiring schematic**, power/safety callouts, viva physics formulas, and **BOM summary** (MQ-2 ~₹95, 9V 1A adapter ~₹120).
+  - **Code:** Copy-ready & downloadable `.ino` sketch + **Download standalone `.html`** button.
 
 ---
 
@@ -36,14 +32,13 @@ An interactive, single-file **3D WebGL prototype simulator** for the **45 × 30 
 
 | Device | Action | Control |
 | --- | --- | --- |
-| **Android / iOS** | Orbit camera | 1-finger drag |
-| **Android / iOS** | Zoom in / out | 2-finger pinch |
-| **Android / iOS** | Pan camera | 2-finger drag |
+| **Android / iOS** | Orbit / Zoom / Pan | 1-finger drag / 2-finger pinch / 2-finger drag |
 | **Android / iOS** | Inspect a part | Tap any 3D part, label, or Pinout row |
 | **Desktop** | Orbit / Zoom / Pan | Drag / Scroll / Right-drag or `Shift`+drag |
-| **Keyboard** | Orbit / Zoom / Reset | `Arrow` keys / `+` `-` / `R` |
-| **Keyboard** | Switch tabs | `Left` / `Right` arrows inside tab bar |
+| **Keyboard** | Toggle MQ-2 Smoke / Fire | `F` *(outside text inputs)* |
+| **Keyboard** | Orbit / Zoom / Reset camera | `Arrow` keys / `+` `-` / `R` *(when 3D viewport focused)* |
 | **Keyboard** | Close inspector / drawer | `Escape` |
+| **Serial Monitor** | Sim commands (`9600` baud) | `s` status, `f` smoke, `t` train, `h` heat, `r` reset |
 
 ---
 
@@ -51,48 +46,29 @@ An interactive, single-file **3D WebGL prototype simulator** for the **45 × 30 
 
 | Component | Arduino Pin | Notes |
 | --- | --- | --- |
-| IR Obstacle Sensor | `D2` | Active LOW, 60 ms debounce, upstream detection |
-| SW-420 Module *(optional)* | `D3` | Digital shock output (Piezo / Hybrid mode) |
+| IR Obstacle Sensor | `D2` | `INPUT_PULLUP`, Active LOW, `60 ms` debounce |
+| **MQ-2 Gas & Smoke (`DO`)** | **`D3`** | `INPUT_PULLUP`, Active LOW, `80 ms` debounce |
+| **MQ-2 Analog Out (`AO`)** | **`N/C`** | **LEAVE UNCONNECTED** (`1.1V` `INTERNAL` AREF active!) |
 | Red Warning LED | `D4` | Via `220 Ω` resistor on Zero-PCB |
 | Green Safe LED | `D5` | Via `220 Ω` resistor on Zero-PCB |
-| SG90 Servo Motor | `D6` | Smooth `3°` gate sweep (`0°` open – `90°` closed) |
+| SG90 Servo Motor | `D6` | Smooth `3°` / `12 ms` sweep (`0°` open – `90°` closed) |
 | Active Piezo Buzzer | `D7` | `250 ms` pulse / continuous danger alarm |
+| SW-420 Vibration *(opt.)* | **`D8`** | Reassigned from `D3` so MQ-2 `DO` stays locked on `D3` |
 | HC-SR04 Ultrasonic | `D9` / `D10` | `TRIG = D9`, `ECHO = D10` (3-sample median) |
 | LM35 Temp Sensor | `A0` | `1.1V` internal `AREF` (`40°C / 38°C` hysteresis) |
-| 27 mm Piezo Disc *(optional)* | `A1` | `1 MΩ` bleeder + `10 kΩ` series + `5.1V` Zener clamp |
 | 16×2 I2C LCD (`0x27`) | `A4` / `A5` | `SDA = A4`, `SCL = A5` (cached rows, no flicker) |
 
----
-
-## Key Viva Physics & Calibration
-
-1. **LM35 with `1.1V` Internal Reference:**
-   ```text
-   V_mV     = avgADC × (1100 / 1024) ≈ 1.074 mV/step
-   Temp (°C) = V_mV / 10.0
-   ```
-   Provides ~4.5× finer resolution than the default 5V reference and stays immune to servo current sag.
-2. **Thermal Steel Rail Expansion:**
-   ```text
-   ΔL = α · L₀ · ΔT   (Steel α = 1.2 × 10⁻⁵ /°C)
-   ```
-   A 100 m steel rail expands by `3.6 cm` at `ΔT = 30°C`.
-3. **Ultrasonic Time-of-Flight:**
-   ```text
-   d (cm) = (duration_µs × 0.0343) / 2
-   ```
-   A 3-sample median filter rejects stray single-frame echo glitches.
+> **Power & Safety Note:** Because the MQ-2 `SnO₂` heater draws **`~150–160 mA`** continuously alongside the LCD backlight and SG90 servo, use a **9V 1A DC barrel adapter** instead of relying solely on laptop USB. Keep the metal mesh **1–2 cm clear** of foam board, chart paper, or PVC tape.
 
 ---
 
-## URL Parameters (Shareable Presets)
+## URL-Hash Shareable State Presets
 
-You can deep-link directly to a specific mode and piezo sensor variant:
+State is automatically saved in the URL hash (works on both GitHub Pages and `file://`):
 
-- `?mode=thermal` — Thermal LM35 mode *(default)*
-- `?mode=piezo&sensor=disc` — Piezo 27 mm brass disc mode
-- `?mode=piezo&sensor=sw420` — SW-420 vibration module mode
-- `?mode=hybrid&sensor=disc` — Hybrid LM35 + Piezo disc mode
+- `#mode=core&smoke=0&heat=0&car=0&temp=28.5` — Default 4-sensor clean-air state
+- `#mode=core&smoke=1&heat=0&car=0&temp=28.5` — Opens directly in `SMOKE_ALERT`
+- `#mode=sw420&smoke=0&heat=1&car=0&temp=44.0` — Overheat lock with optional `SW-420 (D8)`
 
 ---
 
@@ -100,12 +76,11 @@ You can deep-link directly to a specific mode and piezo sensor variant:
 
 ```text
 railway-guard-3d/
-├── index.html   # Self-contained 3D simulator (HTML, CSS, JS, Arduino sketches)
-├── README.md    # Documentation, pinout, controls, and live link
+├── index.html   # Self-contained 3D simulator (HTML, CSS, SVG schematic, JS, .ino sketch)
+├── README.md    # Documentation, pinout, Test T8, controls, and live link
 └── .nojekyll    # Serve static files directly on GitHub Pages
 ```
 
-## Notes
+## Attribution
 
-- **Offline behavior:** An internet connection is required once to load Three.js (`r128`) from CDN for the 3D WebGL view. All other tools (LCD simulator, telemetry scope, build steps, pinout, and Arduino code) remain functional offline with a retry button.
-- **License / Attribution:** Created by **Shlok Maurya** for prototype demonstration and viva preparation.
+Created by **Shlok Maurya** for prototype demonstration and viva preparation.

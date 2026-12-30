@@ -3,14 +3,14 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="description" content="Interactive 3D Smart Railway Crossing & Track Guard Simulator (Shlok Maurya) supporting Thermal LM35, Piezo Disc, SW-420, and Hybrid modes on desktop, Android, and iOS.">
+<meta name="description" content="Interactive 3D Multi-Sensor Railway Crossing & Thermal Track Guard Simulator (Shlok Maurya) with IR, HC-SR04, LM35, MQ-2 Gas/Smoke (D3), and optional SW-420 (D8) on desktop, Android, and iOS.">
 <meta name="theme-color" content="#0b0f17">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Rail Guard 3D">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230284c7'/%3E%3Cpath d='M16 44L48 16M16 24L48 52' stroke='%23fff' stroke-width='6' stroke-linecap='round'/%3E%3Ccircle cx='32' cy='34' r='9' fill='%23f59e0b' stroke='%230b0f17' stroke-width='4'/%3E%3C/svg%3E">
-<title>Shlok Maurya — Multi-Sensor Railway Crossing &amp; Thermal Track Guard 3D</title>
+<title>Shlok Maurya — 4-Sensor Railway Crossing &amp; Track Guard 3D (MQ-2 + LM35)</title>
 <style>
   :root {
     --bg: #0b0f17;
@@ -1312,6 +1312,312 @@
       transition-duration: 0.01ms !important;
     }
   }
+  /* MQ-2 & 5-State Priority Tree */
+  .metric-grid.four {
+    grid-template-columns: repeat(4, 1fr);
+  }
+  @media (max-width: 390px) {
+    .metric-grid.four {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+
+  .smoke-btn-full {
+    grid-column: 1 / -1;
+  }
+
+  .prio-list {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .prio-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 5px 8px;
+    border-radius: 6px;
+    background: #0c121e;
+    border: 1px solid var(--border);
+    font-size: 11px;
+    color: var(--muted);
+    transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+  }
+
+  .prio-row .prio-name {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 700;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    min-width: 0;
+  }
+
+  .prio-rank {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 17px;
+    height: 17px;
+    border-radius: 4px;
+    background: #1a263b;
+    color: var(--muted);
+    font-size: 10px;
+    font-weight: 800;
+    flex-shrink: 0;
+  }
+
+  .prio-badge {
+    font-size: 9.5px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    padding: 1px 6px;
+    border-radius: 999px;
+    white-space: nowrap;
+    flex-shrink: 0;
+    background: rgba(148, 163, 184, 0.12);
+    color: var(--muted);
+  }
+
+  .prio-row.active.sev-smoke,
+  .prio-row.active.sev-danger {
+    background: rgba(239, 68, 68, 0.16);
+    border-color: rgba(239, 68, 68, 0.72);
+    color: #fee2e2;
+  }
+
+  .prio-row.active.sev-smoke .prio-rank,
+  .prio-row.active.sev-danger .prio-rank {
+    background: var(--red);
+    color: #fff;
+  }
+
+  .prio-row.active.sev-smoke .prio-badge,
+  .prio-row.active.sev-danger .prio-badge {
+    background: var(--red);
+    color: #fff;
+  }
+
+  .prio-row.active.sev-warn {
+    background: rgba(245, 158, 11, 0.16);
+    border-color: rgba(245, 158, 11, 0.72);
+    color: #fef3c7;
+  }
+
+  .prio-row.active.sev-warn .prio-rank,
+  .prio-row.active.sev-warn .prio-badge {
+    background: var(--amber);
+    color: #090d14;
+  }
+
+  .prio-row.active.sev-safe {
+    background: rgba(34, 197, 94, 0.14);
+    border-color: rgba(34, 197, 94, 0.6);
+    color: #dcfce7;
+  }
+
+  .prio-row.active.sev-safe .prio-rank,
+  .prio-row.active.sev-safe .prio-badge {
+    background: var(--green);
+    color: #041b0c;
+  }
+
+  .prio-row.overridden {
+    background: rgba(245, 158, 11, 0.08);
+    border-color: rgba(245, 158, 11, 0.45);
+    border-style: dashed;
+    color: #fde68a;
+  }
+
+  .prio-row.overridden .prio-badge {
+    background: rgba(245, 158, 11, 0.2);
+    color: #fde68a;
+  }
+
+  /* Serial Monitor Simulator */
+  .serial-log {
+    background: #060a10;
+    border: 1px solid #1e2d45;
+    border-radius: 6px;
+    padding: 7px 8px;
+    height: 112px;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 10.5px;
+    line-height: 1.45;
+    color: #bae6fd;
+    white-space: pre-wrap;
+    word-break: break-word;
+    margin-bottom: 6px;
+  }
+
+  .serial-form {
+    display: flex;
+    gap: 5px;
+    margin-bottom: 6px;
+  }
+
+  .serial-input {
+    flex: 1;
+    min-width: 0;
+    background: #090e18;
+    border: 1px solid var(--border-strong);
+    border-radius: 6px;
+    padding: 6px 8px;
+    min-height: 34px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12px;
+    color: var(--text);
+  }
+
+  .serial-input::placeholder {
+    color: #6b7f9f;
+  }
+
+  .serial-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+
+  .serial-chip {
+    background: #0f172a;
+    border: 1px solid var(--border);
+    color: #cbd5e1;
+    border-radius: 5px;
+    padding: 3px 7px;
+    font-size: 10.5px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-weight: 700;
+    cursor: pointer;
+    transition: border-color 0.12s ease, background-color 0.12s ease;
+  }
+
+  .serial-chip:hover {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    color: #fff;
+  }
+
+  /* Inline SVG Schematic */
+  .schematic-wrap {
+    background: #070b12;
+    border: 1px solid #1e2d45;
+    border-radius: 8px;
+    padding: 6px;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  svg.schematic-svg {
+    display: block;
+    width: 100%;
+    min-width: 310px;
+    height: auto;
+  }
+
+  /* Power & Safety Notices */
+  .power-note {
+    background: rgba(245, 158, 11, 0.1);
+    border: 1px solid rgba(245, 158, 11, 0.42);
+    border-radius: 7px;
+    padding: 8px 10px;
+    font-size: 11px;
+    color: #fde68a;
+    margin-top: 8px;
+    line-height: 1.45;
+  }
+
+  .power-note strong {
+    color: #fef3c7;
+  }
+
+  .safety-note {
+    background: rgba(239, 68, 68, 0.1);
+    border: 1px solid rgba(239, 68, 68, 0.42);
+    border-radius: 7px;
+    padding: 8px 10px;
+    font-size: 11px;
+    color: #fecaca;
+    margin-top: 7px;
+    line-height: 1.45;
+  }
+
+  .pin-chip.nc {
+    background: rgba(239, 68, 68, 0.18);
+    color: #fecaca;
+    border: 1px solid rgba(239, 68, 68, 0.45);
+  }
+
+  .pin-chip.mq2 {
+    background: rgba(6, 182, 212, 0.18);
+    color: #a5f3fc;
+    border: 1px solid rgba(34, 211, 238, 0.45);
+  }
+
+  .pin-chip.opt {
+    background: rgba(132, 204, 22, 0.16);
+    color: #d9f99d;
+    border: 1px solid rgba(132, 204, 22, 0.4);
+  }
+
+  .bom-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 11px;
+  }
+  .bom-table th, .bom-table td {
+    border-bottom: 1px solid var(--border);
+    padding: 5px 4px;
+    text-align: left;
+    vertical-align: top;
+  }
+  .bom-table th {
+    color: var(--muted);
+    font-size: 10px;
+    text-transform: uppercase;
+  }
+  .bom-cost {
+    font-family: ui-monospace, monospace;
+    text-align: right;
+    white-space: nowrap;
+    color: #86efac;
+  }
+
+  @media (pointer: coarse) {
+    .serial-chip { padding: 5px 9px; font-size: 11px; }
+    .serial-input { min-height: 40px; font-size: 14px; }
+  }
+
+  /* Sleek dark scrollbars */
+  .tab-body, .serial-log, pre.code-view, .inspector-card {
+    scrollbar-width: thin;
+    scrollbar-color: #384a68 #0d1320;
+  }
+  .tab-body::-webkit-scrollbar,
+  .serial-log::-webkit-scrollbar,
+  pre.code-view::-webkit-scrollbar,
+  .inspector-card::-webkit-scrollbar {
+    width: 7px;
+    height: 7px;
+  }
+  .tab-body::-webkit-scrollbar-track,
+  .serial-log::-webkit-scrollbar-track,
+  pre.code-view::-webkit-scrollbar-track,
+  .inspector-card::-webkit-scrollbar-track {
+    background: #0d1320;
+  }
+  .tab-body::-webkit-scrollbar-thumb,
+  .serial-log::-webkit-scrollbar-thumb,
+  pre.code-view::-webkit-scrollbar-thumb,
+  .inspector-card::-webkit-scrollbar-thumb {
+    background: #384a68;
+    border-radius: 999px;
+  }
 </style>
 </head>
 <body>
@@ -1320,8 +1626,8 @@
     <div class="brand">
       <span class="badge-group" aria-label="Shlok Maurya">Shlok Maurya</span>
       <div class="brand-text">
-        <h1 class="brand-title">Smart Railway Crossing &amp; Track Guard 3D</h1>
-        <span class="brand-sub">Interactive 45×30 cm Prototype Simulator • Thermal LM35 / Piezo / Hybrid</span>
+        <h1 class="brand-title">Multi-Sensor Railway Crossing &amp; Track Guard 3D</h1>
+        <span class="brand-sub">45×30 cm Prototype • IR + HC-SR04 + LM35 + MQ-2 Smoke (opt. SW-420 on D8)</span>
       </div>
     </div>
     <div class="header-actions">
@@ -1342,13 +1648,13 @@
 
   <div class="workspace" id="workspace">
     <main class="viewport-wrap" aria-label="Interactive 3D Railway Crossing Simulation">
-      <div id="canvas-container" tabindex="0" role="img" aria-label="3D view of the 45 by 30 centimeter Smart Railway Crossing prototype. Use arrow keys to orbit, plus or minus to zoom, or press R to reset camera. Open the Panel to inspect individual components."></div>
+      <div id="canvas-container" tabindex="0" role="img" aria-label="3D view of the 45 by 30 centimeter 4-Sensor Smart Railway Crossing prototype with IR, Ultrasonic, LM35, and MQ-2 Gas/Smoke sensors. Use arrow keys to orbit, plus or minus to zoom, or press R to reset camera. Press F to toggle Smoke/Fire simulation."></div>
       <div id="labels-layer" aria-hidden="false"></div>
 
       <div class="hud-top-left">
         <div class="state-pill" id="hud-state-pill" role="status" aria-live="polite" aria-atomic="true">
           <span class="state-dot" aria-hidden="true"></span>
-          <span id="hud-state-text">STATE 4: IDLE — GATE OPEN CLEAR</span>
+          <span id="hud-state-text">STATE 5: IDLE — GATE OPEN CLEAR</span>
         </div>
       </div>
 
@@ -1368,12 +1674,13 @@
           <button type="button" class="cam-btn" data-cam="top" aria-pressed="false">Top</button>
           <button type="button" class="cam-btn" data-cam="crossing" aria-pressed="false">Gate &amp; Road</button>
           <button type="button" class="cam-btn" data-cam="pcb" aria-pressed="false">Arduino PCB</button>
+          <button type="button" class="cam-btn" data-cam="mq2" aria-pressed="false">MQ-2 Smoke</button>
           <button type="button" class="cam-btn" data-cam="lcd" aria-pressed="false">LCD Front</button>
           <button type="button" class="cam-btn" id="btn-labels" aria-pressed="false" title="Toggle 3D part labels">Labels</button>
           <button type="button" class="cam-btn" id="btn-cam-reset" title="Reset camera view">Reset View</button>
         </div>
         <div class="controls-hint" aria-hidden="true">
-          <span class="hint-mouse">Drag: Orbit • Scroll: Zoom • Right-Drag: Pan • Click part</span>
+          <span class="hint-mouse">Drag: Orbit • Scroll: Zoom • Right-Drag: Pan • F: Smoke • Click part</span>
           <span class="hint-touch">1-Finger: Orbit • Pinch: Zoom • 2-Finger: Pan • Tap part</span>
         </div>
       </nav>
@@ -1390,7 +1697,7 @@
 
       <div class="tabs" role="tablist" aria-label="Simulator sections">
         <button type="button" class="tab-btn active" id="tab-btn-sim" role="tab" aria-selected="true" aria-controls="tab-sim" data-tab="sim">Live Sim</button>
-        <button type="button" class="tab-btn" id="tab-btn-steps" role="tab" aria-selected="false" aria-controls="tab-steps" data-tab="steps">Build (6)</button>
+        <button type="button" class="tab-btn" id="tab-btn-steps" role="tab" aria-selected="false" aria-controls="tab-steps" data-tab="steps">Build (7)</button>
         <button type="button" class="tab-btn" id="tab-btn-pins" role="tab" aria-selected="false" aria-controls="tab-pins" data-tab="pins">Pinout</button>
         <button type="button" class="tab-btn" id="tab-btn-code" role="tab" aria-selected="false" aria-controls="tab-code" data-tab="code">Code</button>
       </div>
@@ -1398,18 +1705,16 @@
       <!-- TAB 1: LIVE SIM -->
       <div class="tab-body active" id="tab-sim" role="tabpanel" aria-labelledby="tab-btn-sim">
         <div class="section">
-          <div class="section-title">Hardware Mode</div>
-          <div class="seg-group" id="mode-selector" role="group" aria-label="Hardware sensor mode">
-            <button type="button" class="seg-btn active" data-mode="thermal" aria-pressed="true">Thermal LM35</button>
-            <button type="button" class="seg-btn" data-mode="piezo" aria-pressed="false">Piezo Only</button>
-            <button type="button" class="seg-btn" data-mode="hybrid" aria-pressed="false">Hybrid Both</button>
+          <div class="section-title">
+            <span>Hardware Configuration</span>
+            <span style="font-size:10px; color:#a5f3fc; font-family:ui-monospace, monospace;">MQ-2 DO→D3</span>
           </div>
-          <div id="piezo-hw-wrap" style="margin-top:9px; display:none;">
-            <div class="section-title" style="margin-bottom:5px;">Piezo Hardware Type</div>
-            <div class="seg-group two" id="piezo-type-selector" role="group" aria-label="Piezo hardware variant">
-              <button type="button" class="seg-btn active" data-ptype="disc" aria-pressed="true">27mm Disc + PCB</button>
-              <button type="button" class="seg-btn" data-ptype="sw420" aria-pressed="false">SW-420 Module</button>
-            </div>
+          <div class="seg-group two" id="mode-selector" role="group" aria-label="Hardware configuration">
+            <button type="button" class="seg-btn active" data-mode="core" aria-pressed="true">4-Sensor Core (LM35+MQ-2)</button>
+            <button type="button" class="seg-btn" data-mode="sw420" aria-pressed="false">+ Opt. SW-420 (D8)</button>
+          </div>
+          <div class="power-note" style="margin-top:8px;">
+            <strong>Power:</strong> MQ-2 SnO₂ heater draws ~150–160 mA continuously (+ LCD &amp; SG90). Use a <strong>9V 1A DC barrel adapter</strong> rather than laptop USB alone.
           </div>
         </div>
 
@@ -1422,7 +1727,7 @@
             <div class="lcd-screen" id="hud-lcd" role="status" aria-label="Simulated LCD display">GATE:OPEN CLEAR 
 T:28.5C D:&gt;99cm </div>
           </div>
-          <div class="metric-grid">
+          <div class="metric-grid four">
             <div class="metric-box">
               <div class="metric-lbl">Servo Gate</div>
               <div class="metric-val" id="m-servo" style="color:#7dd3fc;">0°</div>
@@ -1434,6 +1739,10 @@ T:28.5C D:&gt;99cm </div>
             <div class="metric-box">
               <div class="metric-lbl" id="m-third-lbl">LM35 Temp</div>
               <div class="metric-val" id="m-third-val" style="color:#fcd34d;">28.5°C</div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-lbl">MQ-2 (D3)</div>
+              <div class="metric-val" id="m-smoke-val" style="color:#86efac;">CLEAN</div>
             </div>
           </div>
           <div style="display:flex; justify-content:space-between; font-size:11px; color:var(--muted); margin-top:8px;">
@@ -1448,6 +1757,7 @@ T:28.5C D:&gt;99cm </div>
         <div class="section">
           <div class="section-title">Interactive Triggers</div>
           <div class="ctrl-grid">
+            <button type="button" class="btn danger smoke-btn-full" id="btn-smoke" aria-pressed="false" title="Toggle MQ-2 Smoke/Fire alert (keyboard shortcut: F)">Smoke / Fire (MQ-2): OFF [F]</button>
             <button type="button" class="btn primary" id="btn-train-run">Dispatch Train</button>
             <button type="button" class="btn" id="btn-train-loop" aria-pressed="false">Loop: OFF</button>
             <button type="button" class="btn amber" id="btn-car-stuck" aria-pressed="false">Car on Track: OFF</button>
@@ -1466,14 +1776,43 @@ T:28.5C D:&gt;99cm </div>
             </div>
           </div>
 
-          <div class="slider-row" id="ctrl-piezo-box" style="display:none;">
+          <div class="slider-row" id="ctrl-sw420-box" style="display:none;">
             <div class="slider-head">
-              <span>Piezo Track Shock / Fracture</span>
-              <strong id="lbl-piezo-val" style="color:#c4b5fd; font-variant-numeric:tabular-nums;">0.00 V</strong>
+              <span>Optional SW-420 Vibration (D8)</span>
+              <strong id="lbl-sw420-val" style="color:#d9f99d; font-variant-numeric:tabular-nums;">IDLE</strong>
             </div>
             <div class="ctrl-grid" style="margin-top:4px;">
-              <button type="button" class="btn danger" id="btn-piezo-shock">Trigger Impact</button>
-              <button type="button" class="btn" id="btn-piezo-clear">Clear Latch</button>
+              <button type="button" class="btn amber" id="btn-sw420-shock">Trigger Track Shock</button>
+              <button type="button" class="btn" id="btn-sw420-clear">Clear Shock</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="section">
+          <div class="section-title">
+            <span>5-State Safety Priority Tree</span>
+            <span style="font-size:10px; text-transform:none; letter-spacing:0;">Top wins</span>
+          </div>
+          <div class="prio-list" id="prio-list">
+            <div class="prio-row" data-pstate="SMOKE_ALERT">
+              <span class="prio-name"><span class="prio-rank">1</span>SMOKE_ALERT (MQ-2 D3)</span>
+              <span class="prio-badge">Standby</span>
+            </div>
+            <div class="prio-row" data-pstate="OVERHEAT">
+              <span class="prio-name"><span class="prio-rank">2</span>OVERHEAT (LM35 ≥40°C)</span>
+              <span class="prio-badge">Standby</span>
+            </div>
+            <div class="prio-row" data-pstate="CAR_STUCK">
+              <span class="prio-name"><span class="prio-rank">3</span>CAR_STUCK (IR + &lt;15cm)</span>
+              <span class="prio-badge">Standby</span>
+            </div>
+            <div class="prio-row" data-pstate="TRAIN_COMING">
+              <span class="prio-name"><span class="prio-rank">4</span>TRAIN_COMING (IR / 4.5s)</span>
+              <span class="prio-badge">Standby</span>
+            </div>
+            <div class="prio-row" data-pstate="IDLE">
+              <span class="prio-name"><span class="prio-rank">5</span>IDLE (GATE:OPEN)</span>
+              <span class="prio-badge">Active</span>
             </div>
           </div>
         </div>
@@ -1482,12 +1821,32 @@ T:28.5C D:&gt;99cm </div>
           <div class="section-title">
             <span>Live Telemetry Scope</span>
             <span class="scope-legend" id="scope-legend">
+              <span style="color:#f87171;">● Smoke</span>
               <span style="color:#fcd34d;">● Temp</span>
               <span style="color:#38bdf8;">● Dist</span>
             </span>
           </div>
           <div class="scope-wrap">
-            <canvas id="scope-canvas" aria-label="Real-time telemetry graph showing temperature or piezo voltage and ultrasonic distance"></canvas>
+            <canvas id="scope-canvas" aria-label="Real-time telemetry graph showing MQ-2 smoke trigger, LM35 temperature, and ultrasonic distance"></canvas>
+          </div>
+        </div>
+
+        <div class="section">
+          <div class="section-title">
+            <span>Serial Monitor Simulator</span>
+            <span style="font-size:10px; font-family:ui-monospace, monospace;">9600 baud</span>
+          </div>
+          <div class="serial-log" id="serial-log" role="log" aria-live="polite" aria-label="Simulated Arduino Serial Monitor output"></div>
+          <form class="serial-form" id="serial-form" autocomplete="off">
+            <input type="text" class="serial-input" id="serial-input" maxlength="8" placeholder="Cmd: s, t, h, f, r" aria-label="Serial command input">
+            <button type="submit" class="btn primary" style="min-height:34px; padding:4px 10px;">Send</button>
+          </form>
+          <div class="serial-chips" role="group" aria-label="Quick serial commands">
+            <button type="button" class="serial-chip" data-scmd="s">s: status</button>
+            <button type="button" class="serial-chip" data-scmd="f">f: smoke</button>
+            <button type="button" class="serial-chip" data-scmd="t">t: train</button>
+            <button type="button" class="serial-chip" data-scmd="h">h: heat</button>
+            <button type="button" class="serial-chip" data-scmd="r">r: reset</button>
           </div>
         </div>
 
@@ -1500,12 +1859,12 @@ T:28.5C D:&gt;99cm </div>
       <!-- TAB 2: BUILD STEPS -->
       <div class="tab-body" id="tab-steps" role="tabpanel" aria-labelledby="tab-btn-steps" hidden>
         <p style="font-size:11.5px; color:var(--muted); margin-bottom:10px;">
-          Select any build stage to highlight those exact parts on the 3D board and focus the camera.
+          Select any build or test stage to highlight those exact parts on the 3D board and focus the camera.
         </p>
         <div id="steps-container"></div>
       </div>
 
-      <!-- TAB 3: PINOUT -->
+      <!-- TAB 3: PINOUT & SCHEMATIC -->
       <div class="tab-body" id="tab-pins" role="tabpanel" aria-labelledby="tab-btn-pins" hidden>
         <div class="section">
           <div class="section-title">
@@ -1513,28 +1872,162 @@ T:28.5C D:&gt;99cm </div>
             <span style="font-size:10px; text-transform:none; letter-spacing:0;">Tap row to locate</span>
           </div>
           <table class="pin-table" id="pinout-table-body"></table>
+          <div class="power-note">
+            <strong>Power Rule:</strong> MQ-2 SnO₂ heater draws ~150–160 mA continuously alongside LCD backlight &amp; SG90 servo. Power via <strong>9V 1A DC barrel jack</strong> on demo day so servo sweeps never reset the UNO.
+          </div>
+          <div class="safety-note">
+            <strong>Critical AO Warning:</strong> Leave <strong>MQ-2 AO unconnected (N/C)</strong>! The sketch sets <code>analogReference(INTERNAL)</code> (1.1V) for the LM35 on A0—connecting MQ-2's 0–5V AO pin would saturate the ADC.
+          </div>
         </div>
+
+        <div class="section">
+          <div class="section-title">
+            <span>Inline Wiring Schematic (SVG)</span>
+            <span style="font-size:10px; text-transform:none; letter-spacing:0;">D3 locked: MQ-2 DO</span>
+          </div>
+          <div class="schematic-wrap">
+            <svg class="schematic-svg" viewBox="0 0 360 300" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Wiring schematic showing Arduino UNO R3, Zero-PCB 5V and GND buses, IR on D2, MQ-2 DO on D3 with AO left N/C, Red and Green LEDs on D4 and D5, SG90 Servo on D6, Buzzer on D7, optional SW-420 on D8, HC-SR04 on D9 and D10, LM35 on A0, and I2C LCD on A4 and A5.">
+              <rect x="0" y="0" width="360" height="300" rx="6" fill="#070b12"/>
+              <!-- 5V / GND Power Buses -->
+              <line x1="14" y1="24" x2="346" y2="24" stroke="#ef4444" stroke-width="2.5"/>
+              <text x="16" y="16" fill="#fca5a5" font-size="9" font-family="monospace" font-weight="bold">5V BUS (Zero-PCB / 9V 1A Barrel Jack → UNO Vin/5V Reg.)</text>
+              <line x1="14" y1="36" x2="346" y2="36" stroke="#64748b" stroke-width="2.5"/>
+              <text x="16" y="47" fill="#cbd5e1" font-size="8.5" font-family="monospace" font-weight="bold">GND BUS (Common Ground)</text>
+
+              <!-- Arduino UNO R3 Center Block -->
+              <rect x="132" y="64" width="96" height="196" rx="6" fill="#0c4a6e" stroke="#38bdf8" stroke-width="1.6"/>
+              <text x="180" y="83" fill="#e0f2fe" font-size="10" font-family="sans-serif" font-weight="bold" text-anchor="middle">Arduino UNO</text>
+              <text x="180" y="95" fill="#7dd3fc" font-size="8" font-family="monospace" text-anchor="middle">1.1V INT AREF</text>
+              <!-- Barrel Jack -->
+              <rect x="150" y="246" width="60" height="22" rx="3" fill="#1e293b" stroke="#f59e0b" stroke-width="1.2"/>
+              <text x="180" y="260" fill="#fde68a" font-size="7.5" font-family="monospace" font-weight="bold" text-anchor="middle">9V 1A DC</text>
+
+              <!-- UNO Left Pin Labels -->
+              <g font-family="monospace" font-size="8" fill="#dbeafe">
+                <text x="138" y="114">D2</text>
+                <text x="138" y="138" fill="#67e8f9" font-weight="bold">D3</text>
+                <text x="138" y="162">D4</text>
+                <text x="138" y="182">D5</text>
+                <text x="138" y="206">D6</text>
+                <text x="138" y="228">D7</text>
+              </g>
+              <!-- UNO Right Pin Labels -->
+              <g font-family="monospace" font-size="8" fill="#dbeafe" text-anchor="end">
+                <text x="222" y="114" fill="#d9f99d">D8*</text>
+                <text x="222" y="140">D9</text>
+                <text x="222" y="156">D10</text>
+                <text x="222" y="186" fill="#fde68a">A0</text>
+                <text x="222" y="214" fill="#86efac">A4</text>
+                <text x="222" y="230" fill="#86efac">A5</text>
+              </g>
+
+              <!-- LEFT SIDE MODULES -->
+              <!-- IR Sensor (D2) -->
+              <rect x="12" y="96" width="76" height="28" rx="4" fill="#1e3a8a" stroke="#60a5fa" stroke-width="1"/>
+              <text x="50" y="109" fill="#e0f2fe" font-size="8.5" font-family="sans-serif" font-weight="bold" text-anchor="middle">IR Sensor</text>
+              <text x="50" y="119" fill="#93c5fd" font-size="7" font-family="monospace" text-anchor="middle">OUT (LOW)</text>
+              <line x1="88" y1="110" x2="132" y2="110" stroke="#facc15" stroke-width="1.8"/>
+
+              <!-- MQ-2 Gas & Smoke (D3, AO N/C!) -->
+              <rect x="12" y="129" width="76" height="44" rx="4" fill="#164e63" stroke="#22d3ee" stroke-width="1.5"/>
+              <text x="50" y="142" fill="#ecfeff" font-size="8.5" font-family="sans-serif" font-weight="bold" text-anchor="middle">MQ-2 Smoke</text>
+              <text x="50" y="152" fill="#a5f3fc" font-size="6.7" font-family="monospace" text-anchor="middle">DO→D3 (~160mA)</text>
+              <text x="50" y="164" fill="#fca5a5" font-size="7" font-family="monospace" font-weight="bold" text-anchor="middle">AO: N/C ✕</text>
+              <!-- MQ-2 DO wire (cyan) -->
+              <line x1="88" y1="138" x2="132" y2="138" stroke="#22d3ee" stroke-width="2.1"/>
+              <!-- MQ-2 VCC & GND taps -->
+              <polyline points="20,129 20,24" fill="none" stroke="#ef4444" stroke-width="1.1" stroke-dasharray="3,2"/>
+              <polyline points="28,129 28,36" fill="none" stroke="#64748b" stroke-width="1.1" stroke-dasharray="3,2"/>
+              <!-- Red/Green LEDs (D4, D5) -->
+              <rect x="12" y="179" width="76" height="26" rx="4" fill="#1e293b" stroke="#94a3b8" stroke-width="1"/>
+              <text x="50" y="191" fill="#f8fafc" font-size="8" font-family="sans-serif" font-weight="bold" text-anchor="middle">R/G LEDs</text>
+              <text x="50" y="200" fill="#cbd5e1" font-size="6.7" font-family="monospace" text-anchor="middle">2× 220Ω Series</text>
+              <polyline points="88,187 108,187 108,159 132,159" fill="none" stroke="#ef4444" stroke-width="1.4"/>
+              <polyline points="88,196 114,196 114,179 132,179" fill="none" stroke="#22c55e" stroke-width="1.4"/>
+
+              <!-- SG90 Servo (D6) -->
+              <rect x="12" y="210" width="76" height="24" rx="4" fill="#0369a1" stroke="#38bdf8" stroke-width="1"/>
+              <text x="50" y="225" fill="#e0f2fe" font-size="8" font-family="sans-serif" font-weight="bold" text-anchor="middle">SG90 Servo</text>
+              <polyline points="88,220 120,220 120,203 132,203" fill="none" stroke="#f97316" stroke-width="1.6"/>
+
+              <!-- Active Buzzer (D7) -->
+              <rect x="12" y="239" width="76" height="24" rx="4" fill="#1f2937" stroke="#f87171" stroke-width="1"/>
+              <text x="50" y="254" fill="#fee2e2" font-size="8" font-family="sans-serif" font-weight="bold" text-anchor="middle">5V Buzzer</text>
+              <polyline points="88,251 124,251 124,225 132,225" fill="none" stroke="#f87171" stroke-width="1.5"/>
+
+              <!-- RIGHT SIDE MODULES -->
+              <!-- Optional SW-420 (D8) -->
+              <rect x="272" y="96" width="76" height="28" rx="4" fill="#1a2e05" stroke="#84cc16" stroke-width="1" stroke-dasharray="3,2"/>
+              <text x="310" y="109" fill="#ecfccb" font-size="8" font-family="sans-serif" font-weight="bold" text-anchor="middle">SW-420 (Opt)</text>
+              <text x="310" y="119" fill="#bef264" font-size="6.8" font-family="monospace" text-anchor="middle">Moved D3→D8</text>
+              <line x1="228" y1="110" x2="272" y2="110" stroke="#84cc16" stroke-width="1.5" stroke-dasharray="3,2"/>
+
+              <!-- HC-SR04 (D9/D10) -->
+              <rect x="272" y="130" width="76" height="32" rx="4" fill="#1e3a8a" stroke="#60a5fa" stroke-width="1"/>
+              <text x="310" y="144" fill="#e0f2fe" font-size="8.5" font-family="sans-serif" font-weight="bold" text-anchor="middle">HC-SR04</text>
+              <text x="310" y="155" fill="#93c5fd" font-size="6.8" font-family="monospace" text-anchor="middle">TRIG/ECHO</text>
+              <line x1="228" y1="138" x2="272" y2="138" stroke="#38bdf8" stroke-width="1.6"/>
+              <line x1="228" y1="152" x2="272" y2="152" stroke="#60a5fa" stroke-width="1.6"/>
+
+              <!-- LM35 (A0) -->
+              <rect x="272" y="170" width="76" height="30" rx="4" fill="#451a03" stroke="#f59e0b" stroke-width="1.2"/>
+              <text x="310" y="183" fill="#fef3c7" font-size="8.5" font-family="sans-serif" font-weight="bold" text-anchor="middle">LM35 Temp</text>
+              <text x="310" y="193" fill="#fcd34d" font-size="6.8" font-family="monospace" text-anchor="middle">10mV/°C → A0</text>
+              <line x1="228" y1="184" x2="272" y2="184" stroke="#f59e0b" stroke-width="1.8"/>
+
+              <!-- 16x2 I2C LCD (A4/A5) -->
+              <rect x="272" y="208" width="76" height="34" rx="4" fill="#14532d" stroke="#22c55e" stroke-width="1.2"/>
+              <text x="310" y="222" fill="#dcfce7" font-size="8.5" font-family="sans-serif" font-weight="bold" text-anchor="middle">16×2 LCD</text>
+              <text x="310" y="233" fill="#86efac" font-size="6.8" font-family="monospace" text-anchor="middle">I2C 0x27 SDA/SCL</text>
+              <line x1="228" y1="212" x2="272" y2="212" stroke="#22c55e" stroke-width="1.6"/>
+              <line x1="228" y1="228" x2="272" y2="228" stroke="#4ade80" stroke-width="1.6"/>
+
+              <!-- Footer Legend -->
+              <text x="180" y="286" fill="#94a3b8" font-size="7.5" font-family="monospace" text-anchor="middle">MQ-2 mesh 1–2 cm clear of foam/paper • 1–2 min warm-up • AO NEVER connected</text>
+            </svg>
+          </div>
+        </div>
+
         <div class="section" id="physics-formula-box">
           <div class="section-title">Key Viva Physics &amp; Calibration</div>
           <div style="font-size:11.5px; color:var(--text);">
             <div class="physics-item">
-              <strong>1. LM35 + 1.1V Internal Reference:</strong><br>
-              <code style="color:#7dd3fc;">V_mV = avgADC × (1100 / 1024) ≈ 1.074 mV/step</code><br>
-              <code style="color:#7dd3fc;">Temp (°C) = V_mV / 10.0</code> (~4.5× finer resolution &amp; immune to 5V servo rail sag).
+              <strong>1. MQ-2 SnO₂ Chemiresistive Sensor (D3):</strong><br>
+              Internal heater warms <code>SnO₂</code> layer (~150–160 mA). Smoke / flammable gas drops resistance → <code>LM393</code> comparator pulls <code>DO LOW</code>. Blue pot tunes threshold after 1–2 min warm-up.
             </div>
             <div class="physics-item">
-              <strong>2. Thermal Steel Rail Buckling:</strong><br>
+              <strong>2. LM35 + 1.1V Internal Reference (A0):</strong><br>
+              <code style="color:#7dd3fc;">V_mV = avgADC × (1100 / 1024) ≈ 1.074 mV/step</code><br>
+              <code style="color:#7dd3fc;">Temp (°C) = V_mV / 10.0</code> (~4.5× finer resolution &amp; immune to servo sag).
+            </div>
+            <div class="physics-item">
+              <strong>3. Thermal Steel Rail Buckling:</strong><br>
               <code style="color:#fcd34d;">ΔL = α · L₀ · ΔT</code> (Steel α = 1.2×10⁻⁵ /°C → 100 m rail expands 3.6 cm at ΔT = 30°C).
             </div>
             <div class="physics-item">
-              <strong>3. Ultrasonic Echo Time-of-Flight:</strong><br>
+              <strong>4. Ultrasonic Echo Time-of-Flight:</strong><br>
               <code style="color:#86efac;">d = (duration_µs × 0.0343) / 2</code> (3-sample median filter rejects stray bounces).
             </div>
-            <div class="physics-item">
-              <strong>4. Bare 27mm Piezo Protection (if used):</strong><br>
-              Parallel <code>1 MΩ</code> bleeder + <code>5.1V Zener</code> clamp + series <code>10 kΩ</code> protects UNO analog pin from &gt;5V impact spikes.
-            </div>
           </div>
+        </div>
+
+        <div class="section">
+          <div class="section-title">BOM / Parts Summary (4-Sensor Build)</div>
+          <table class="bom-table">
+            <thead><tr><th>Part</th><th>Notes</th><th style="text-align:right;">Est.</th></tr></thead>
+            <tbody>
+              <tr><td><strong>Arduino UNO R3</strong></td><td>ATmega328P + Berg headers</td><td class="bom-cost">~₹420</td></tr>
+              <tr><td><strong>MQ-2 Smoke &amp; Gas Module</strong></td><td>SnO₂ + LM393 (DO→D3, AO N/C)</td><td class="bom-cost">~₹95</td></tr>
+              <tr><td><strong>LM35 Temp Sensor</strong></td><td>PVC-taped to steel rail (A0)</td><td class="bom-cost">~₹65</td></tr>
+              <tr><td><strong>IR Obstacle Sensor</strong></td><td>Upstream train detect (D2)</td><td class="bom-cost">~₹40</td></tr>
+              <tr><td><strong>HC-SR04 Ultrasonic</strong></td><td>Road clearance (D9/D10)</td><td class="bom-cost">~₹75</td></tr>
+              <tr><td><strong>SG90 Micro Servo</strong></td><td>Crossing gate barrier (D6)</td><td class="bom-cost">~₹90</td></tr>
+              <tr><td><strong>16×2 I2C LCD (0x27)</strong></td><td>Status readout (A4/A5)</td><td class="bom-cost">~₹170</td></tr>
+              <tr><td><strong>9V 1A DC Barrel Adapter</strong></td><td>Stable MQ-2 heater + servo power</td><td class="bom-cost">~₹120</td></tr>
+              <tr><td><strong>Zero-PCB, LEDs, Buzzer, 220Ω</strong></td><td>9×15 cm + standoffs + wires</td><td class="bom-cost">~₹110</td></tr>
+              <tr><td><strong>SW-420 Vibration <em>(opt.)</em></strong></td><td>Optional module on D8 (never D3)</td><td class="bom-cost">~₹45</td></tr>
+            </tbody>
+          </table>
         </div>
       </div>
 
@@ -1543,7 +2036,8 @@ T:28.5C D:&gt;99cm </div>
         <div class="code-toolbar">
           <button type="button" class="btn primary" id="btn-copy-code">Copy Code</button>
           <button type="button" class="btn" id="btn-dl-ino">Download .ino</button>
-          <span id="code-mode-label" class="code-mode-label">Thermal LM35 (1.1V Ref)</span>
+          <button type="button" class="btn" id="btn-dl-html" title="Download standalone offline-ready HTML file">Download .html</button>
+          <span id="code-mode-label" class="code-mode-label">4-Sensor Core (LM35 + MQ-2)</span>
         </div>
         <pre class="code-view" id="code-display" tabindex="0" aria-label="Arduino sketch source code"></pre>
       </div>
@@ -1629,24 +2123,36 @@ T:28.5C D:&gt;99cm </div>
     const isPortraitPhone = () => window.innerWidth <= 860 && window.innerHeight > window.innerWidth;
     const prefersReducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-    // ===== STATE =====
+    // ===== STATE & URL-HASH SERIALIZATION =====
     const params = new URLSearchParams(window.location.search);
-    const validModes = ["thermal", "piezo", "hybrid"];
+    const hashParams = new URLSearchParams((window.location.hash || "").replace(/^#/, ""));
+    function readParam(k) {
+      return hashParams.has(k) ? hashParams.get(k) : params.get(k);
+    }
+    const rawMode = readParam("mode");
+    const initialMode = (rawMode === "sw420" || rawMode === "piezo" || rawMode === "hybrid") ? "sw420" : "core";
+    const parsedTemp = parseFloat(readParam("temp"));
+    const initialTemp = (!Number.isNaN(parsedTemp) && parsedTemp >= 22 && parsedTemp <= 55) ? parsedTemp : 28.5;
+
     const appState = {
-      mode: validModes.includes(params.get("mode")) ? params.get("mode") : "thermal",
-      piezoType: params.get("sensor") === "sw420" ? "sw420" : "disc",
+      mode: initialMode, // "core" (4-sensor LM35+MQ-2) | "sw420" (+ optional SW-420 on D8)
       trainActiveRun: false,
+      simTrain: readParam("train") === "1",
       trainLoop: false,
       trainX: -24,
       irTriggered: false,
       lastTrainSeenMs: -99999,
       gateHoldRemainingMs: 0,
-      carStuck: false,
-      railTempC: 28.5,
+      carStuck: readParam("car") === "1",
+      railTempC: initialTemp,
+      simHeat: readParam("heat") === "1",
       overheatActive: false,
-      piezoVoltage: 0.0,
-      piezoShockActive: false,
-      piezoShockEndMs: 0,
+      simSmoke: readParam("smoke") === "1",
+      smokeCandidateActive: false,
+      smokeCandidateStartMs: 0,
+      smokeActive: false,
+      sw420ShockActive: false,
+      sw420ShockEndMs: 0,
       servoAngle: 0,
       targetAngle: 0,
       roadDistCm: 999.0,
@@ -1658,6 +2164,31 @@ T:28.5C D:&gt;99cm </div>
       beepOn: false,
       lastBeepToggle: 0
     };
+
+    if (appState.simHeat && appState.railTempC < 40.0) {
+      appState.railTempC = 44.0;
+    }
+    if (appState.simTrain) {
+      appState.trainActiveRun = true;
+    }
+
+    function serializeStateToHash() {
+      const hp = new URLSearchParams();
+      hp.set("mode", appState.mode);
+      hp.set("smoke", appState.simSmoke ? "1" : "0");
+      hp.set("heat", appState.simHeat ? "1" : "0");
+      hp.set("car", appState.carStuck ? "1" : "0");
+      hp.set("temp", appState.railTempC.toFixed(1));
+      if (appState.simTrain) hp.set("train", "1");
+      const newHash = "#" + hp.toString();
+      if (window.location.hash !== newHash) {
+        try {
+          window.history.replaceState(null, "", newHash);
+        } catch (_) {
+          window.location.hash = newHash;
+        }
+      }
+    }
 
     // ===== CACHED DOM REFS (avoids per-frame lookups on mobile) =====
     const domRefs = {
@@ -1674,11 +2205,12 @@ T:28.5C D:&gt;99cm </div>
       mDist: document.getElementById("m-dist"),
       mThirdLbl: document.getElementById("m-third-lbl"),
       mThirdVal: document.getElementById("m-third-val"),
+      mSmokeVal: document.getElementById("m-smoke-val"),
       mHoldTxt: document.getElementById("m-hold-txt"),
       mHoldBar: document.getElementById("m-hold-bar"),
       mHoldProg: document.getElementById("m-hold-prog"),
       lblTempSlider: document.getElementById("lbl-temp-slider"),
-      lblPiezoVal: document.getElementById("lbl-piezo-val"),
+      lblSw420Val: document.getElementById("lbl-sw420-val"),
       tempSlider: document.getElementById("slider-temp"),
       inspCard: document.getElementById("inspector-card"),
       inspTitle: document.getElementById("insp-title"),
@@ -1693,9 +2225,14 @@ T:28.5C D:&gt;99cm </div>
       btnAudio: document.getElementById("btn-audio"),
       txtAudio: document.getElementById("txt-audio"),
       iconAudio: document.getElementById("icon-audio"),
+      btnSmoke: document.getElementById("btn-smoke"),
       btnLoop: document.getElementById("btn-train-loop"),
       btnCar: document.getElementById("btn-car-stuck"),
-      btnLabels: document.getElementById("btn-labels")
+      btnLabels: document.getElementById("btn-labels"),
+      serialLog: document.getElementById("serial-log"),
+      serialForm: document.getElementById("serial-form"),
+      serialInput: document.getElementById("serial-input"),
+      prioRows: Array.from(document.querySelectorAll("#prio-list .prio-row"))
     };
 
     // Dirty-checking cache for HUD updates
@@ -1703,7 +2240,9 @@ T:28.5C D:&gt;99cm </div>
       l0: "", l1: "",
       pillText: "", pillClass: "",
       servo: "", dist: "", third: "",
-      holdTxt: "", holdPct: -1, piezoTxt: ""
+      smokeTxt: "", smokeColor: "",
+      holdTxt: "", holdPct: -1, sw420Txt: "",
+      prioKey: ""
     };
 
     // ===== AUDIO ENGINE (iOS/Android Safe Web Audio) =====
@@ -1755,9 +2294,9 @@ T:28.5C D:&gt;99cm </div>
       arduino: {
         short: "UNO R3",
         title: "Arduino UNO R3 (ATmega328P)",
-        pin: "1.1V Internal AREF • 9V DC Jack",
-        desc: "Main controller running the non-blocking 4-state safety priority tree. Plugs into female Berg headers on the Zero-PCB (never soldered directly).",
-        viva: "Viva Tip: Power via the 9V 1A barrel jack on demo day so SG90 servo current spikes don't reset the board."
+        pin: "1.1V Internal AREF • 9V 1A DC Barrel Jack",
+        desc: "Main controller running the non-blocking 5-state safety priority tree (SMOKE_ALERT > OVERHEAT > CAR_STUCK > TRAIN_COMING > IDLE). Plugs into female Berg headers on the Zero-PCB.",
+        viva: "Viva Tip: Power via a 9V 1A DC barrel adapter because MQ-2's heater (~150–160 mA) + LCD + SG90 spikes can brown-out laptop USB."
       },
       zeropcb: {
         short: "Zero-PCB",
@@ -1766,10 +2305,17 @@ T:28.5C D:&gt;99cm </div>
         desc: "Replaces the breadboard for final evaluation. Elevated on 4× M3 nylon standoffs with female/male Berg headers and 22 AWG hookup buses.",
         viva: "Viva Tip: Always run a multimeter continuity beep check between 5V and GND BEFORE plugging in the UNO."
       },
+      mq2: {
+        short: "MQ-2 Smoke",
+        title: "MQ-2 Gas & Smoke Sensor Module",
+        pin: "VCC→5V • GND→GND • DO→D3 (Active LOW, 80ms) • AO: N/C",
+        desc: "Working Principle: Heated SnO₂ sensing layer drops electrical resistance in smoke/flammable vapor; onboard LM393 comparator pulls DO LOW past the blue pot threshold. Power: ~150–160 mA continuous heater draw (use 9V 1A adapter). Keep mesh 1–2 cm clear of foam board, paper, or PVC tape.",
+        viva: "Calibration & Lab-Safe Test: Warm up 1–2 min, tune blue pot until DO LED just turns OFF in clean air. Test safely with a hand sanitizer / isopropyl alcohol cotton swab 2–3 cm from mesh (NO open flames!). Never connect AO—1.1V INTERNAL AREF is active for LM35."
+      },
       ir: {
         short: "IR Sensor",
         title: "IR Obstacle Avoidance Sensor",
-        pin: "OUT → D2 (Active LOW, 60ms debounce)",
+        pin: "OUT → D2 (INPUT_PULLUP, Active LOW, 60ms debounce)",
         desc: "Mounted 15 cm upstream beside the track. Detects incoming train and triggers the 4.5-second GATE_HOLD_MS safety timer.",
         viva: "Viva Tip: Add a 1 cm black paper hood around the LEDs if bright lab tube lights cause false triggers."
       },
@@ -1777,7 +2323,7 @@ T:28.5C D:&gt;99cm </div>
         short: "HC-SR04",
         title: "HC-SR04 Ultrasonic Sensor",
         pin: "TRIG → D9 • ECHO → D10",
-        desc: "Measures road clearance using d = (t × 0.0343) / 2 with a 3-sample median filter and 25 ms timeout. Flags CAR STUCK if < 15 cm.",
+        desc: "Measures road clearance using d = (t × 0.0343) / 2 with a 3-sample median filter and 25 ms timeout. Flags CAR STUCK if < 15 cm during train approach.",
         viva: "Viva Tip: 3-sample median filtering discards random single-frame echo glitches without slowing detection."
       },
       lm35: {
@@ -1787,12 +2333,12 @@ T:28.5C D:&gt;99cm </div>
         desc: "Pressed flat against the steel rail strip with PVC tape insulating its 3 bare legs. Uses 5-sample moving average and 40°C/38°C hysteresis.",
         viva: "Viva Tip: Flat face toward you → Left=5V, Middle=A0, Right=GND. Swapping 5V & GND burns it out in 3 seconds."
       },
-      piezo: {
-        short: "Piezo",
-        title: "Piezoelectric Track Sensor",
-        pin: "Disc → A1 (Prot. PCB) / SW-420 → D3",
-        desc: "Detects abnormal rail impact, track fracture vibrations, or heavy rolling shock. 27mm brass disc uses 1MΩ + 10kΩ + 5.1V Zener clamp.",
-        viva: "Viva Tip: A bare piezo disc can spike above 15V if tapped hard—the 5.1V Zener diode protects the UNO ADC."
+      sw420: {
+        short: "SW-420",
+        title: "SW-420 Vibration Module (Optional)",
+        pin: "DO → D8 (moved off D3 to keep MQ-2 locked)",
+        desc: "Optional track shock / vibration module. Reassigned from D3 to free digital pin D8 so D3 remains strictly locked for MQ-2 DO.",
+        viva: "Viva Tip: Only connect if using the optional vibration add-on; tune the onboard comparator pot carefully so servo vibration doesn't false-trigger."
       },
       servo: {
         short: "SG90 Gate",
@@ -1805,28 +2351,28 @@ T:28.5C D:&gt;99cm </div>
         short: "16×2 LCD",
         title: "16×2 I2C LCD Module (PCF8574)",
         pin: "SDA → A4 • SCL → A5 (Addr 0x27)",
-        desc: "Displays live state, rail temperature/shock, and ultrasonic distance. Uses row caching to avoid I2C flicker and exact 16-char padding.",
+        desc: "Displays live 5-state safety alerts (including ALERT:FIRE/SMOKE / CROSSING LOCKED!), rail temp, and distance using row caching to avoid flicker.",
         viva: "Viva Tip: If backlight is ON with no text, adjust the rear blue contrast screw or switch 0x27 to 0x3F."
       },
       signals: {
         short: "Signals",
         title: "Crossing Signal Mast (Red & Green LEDs)",
         pin: "Red → D4 (220Ω) • Green → D5 (220Ω)",
-        desc: "Green LED indicates clear safe crossing; Red LED lights on train approach, stalled vehicle danger, or rail overheat/shock lock.",
+        desc: "Green LED indicates safe IDLE state; Red LED lights on SMOKE_ALERT, OVERHEAT, CAR_STUCK, or TRAIN_COMING.",
         viva: "Viva Tip: 220Ω resistors limit LED current to ~13.6 mA—well under Arduino's 20 mA recommended pin limit."
       },
       buzzer: {
         short: "Buzzer",
         title: "5V Active Piezo Buzzer",
         pin: "(+) → D7 • (–) → GND",
-        desc: "Pulses every 250 ms during normal train approach and switches to continuous high-priority alarm for CAR STUCK or RAIL HEAT/SHOCK.",
+        desc: "Pulses every 250 ms (1200 Hz ref) on train approach; continuous high-priority alarm for SMOKE (2200 Hz), OVERHEAT (2000 Hz), or CAR STUCK (2500 Hz).",
         viva: "Viva Tip: Active buzzers use digitalWrite(HIGH/LOW); only passive buzzers need tone()."
       },
       rails: {
         short: "Steel Rails",
         title: "30 cm Stainless Steel Ruler Rails",
         pin: "Thermal Conductive Track Section",
-        desc: "Two real steel rulers mounted on craft-stick sleepers simulate thermal steel expansion (ΔL = α·L₀·ΔT) when warmed with a spoon/lighter.",
+        desc: "Two real steel rulers mounted on craft-stick sleepers simulate thermal steel expansion (ΔL = α·L₀·ΔT) when warmed with a spoon/safe heat source.",
         viva: "Viva Tip: Always wrap the LM35 pins with PVC electrical tape so the steel ruler cannot short 5V to GND."
       },
       train: {
@@ -1860,7 +2406,7 @@ T:28.5C D:&gt;99cm </div>
         cam: "pcb", parts: ["zeropcb", "arduino", "buzzer"],
         bullets: [
           "Solder female Berg sockets for Arduino UNO + male Berg pins along red 5V and black GND rails.",
-          "Solder two 220Ω resistors in series with D4 (Red LED) and D5 (Green LED) + optional piezo Zener clamp.",
+          "Solder two 220Ω resistors in series with D4 (Red LED) and D5 (Green LED). Keep D3 free for MQ-2 DO.",
           "STOP & TEST: Multimeter continuity probe across 5V & GND must stay SILENT before plugging UNO in."
         ]
       },
@@ -1874,66 +2420,137 @@ T:28.5C D:&gt;99cm </div>
         ]
       },
       {
-        title: "4. Mount Sensors, Servo Gate & LCD",
-        cam: "crossing", parts: ["ir", "ultrasonic", "servo", "lm35", "piezo", "signals", "lcd"],
+        title: "4. Mount Sensors, MQ-2 Clearance & Gate",
+        cam: "mq2", parts: ["mq2", "ir", "ultrasonic", "servo", "lm35", "signals", "lcd"],
         bullets: [
-          "Mount IR sensor 15 cm upstream; mount HC-SR04 at car bumper height facing across the road.",
-          "Wrap LM35 legs with black PVC tape before pressing flat against the steel rail strip.",
-          "Attach lightweight craft-stick barrier arm to SG90 servo; angle 16×2 LCD upright at front edge."
+          "Mount MQ-2 raised on header pins/standoffs so its heated stainless-steel mesh stays 1–2 cm CLEAR of foam board, chart paper, or PVC tape.",
+          "Mount IR 15 cm upstream, HC-SR04 across road, PVC-taped LM35 flat against steel rail, SG90 barrier arm, and angled 16×2 LCD."
         ]
       },
       {
-        title: "5. Tidy Wiring & 9V Barrel Power",
-        cam: "iso", parts: ["zeropcb", "arduino", "servo", "lcd"],
+        title: "5. MQ-2 Wiring (AO N/C) & 9V 1A Power",
+        cam: "pcb", parts: ["mq2", "zeropcb", "arduino", "servo", "lcd"],
         bullets: [
-          "Route DuPont jumper wires neatly with mini zip ties; double-check all locked pins (D2–D10, A0/A4/A5).",
-          "Switch from USB to 9V 1A DC barrel adapter so servo sweeps never dim the LCD or reboot the UNO."
+          "Wire MQ-2 VCC→5V Bus, GND→GND Bus, DO→D3. LEAVE MQ-2 AO UNCONNECTED (N/C) because 1.1V INTERNAL AREF is active!",
+          "Optional SW-420 vibration module connects to D8 (never D3).",
+          "Use a 9V 1A DC barrel adapter: MQ-2 heater (~150–160 mA) + LCD + SG90 spikes can brown-out laptop USB."
         ]
       },
       {
-        title: "6. 10-Cycle Stress Test & Viva Pitch",
-        cam: "lcd", parts: ["train", "car", "lcd", "servo", "signals"],
+        title: "6. MQ-2 Warm-Up & Potentiometer Calibration",
+        cam: "mq2", parts: ["mq2", "lcd"],
         bullets: [
-          "Run 10 back-to-back train + car + warm-spoon heat cycles; verify automatic recovery to GATE:OPEN CLEAR.",
-          "Confirm Vency's 5 Physics trial logs use the 1.1V ADC math (1100/1024) and rehearse the 2-min squad pitch."
+          "Power ON in clean, ventilated air and allow 1–2 minutes for the SnO₂ heater element to stabilize.",
+          "Slowly turn the blue trimmer potentiometer until the onboard DO LED just turns OFF in clean air.",
+          "Confirm Serial Monitor prints State: IDLE and MQ-2 reads CLEAN before running hazard tests."
+        ]
+      },
+      {
+        title: "7. Test T8: Smoke Override & 10-Cycle Check",
+        cam: "mq2", parts: ["mq2", "train", "car", "lcd", "servo", "signals"],
+        bullets: [
+          "LAB-SAFE TEST T8 (NO open flames!): Hold a hand sanitizer / isopropyl alcohol cotton swab 2–3 cm from the MQ-2 mesh.",
+          "Verify: Clean-air baseline → ~2s trigger to ALERT:FIRE/SMOKE / CROSSING LOCKED! → overrides active train & overheat → 5–15s clean-air recovery.",
+          "Confirm UNO stays powered with zero resets during simultaneous MQ-2 heater load + SG90 gate sweep."
         ]
       }
     ];
 
-    // ===== ARDUINO CODE TEMPLATES =====
+    // ===== ARDUINO CODE TEMPLATES (1:1 MATCH WITH SIMULATOR) =====
     function getArduinoCode() {
-      if (appState.mode === "thermal") {
-        return `// SHLOK MAURYA — SMART RAILWAY CROSSING & THERMAL TRACK GUARD
-// Mode: Thermal LM35 (1.1V Internal Ref, Non-Blocking, Hysteresis 40C/38C)
+      const includeSw420 = appState.mode === "sw420";
+      return `// =====================================================================
+// SHLOK MAURYA — 4-SENSOR RAILWAY CROSSING & THERMAL TRACK GUARD
+// Board   : Arduino UNO R3 (ATmega328P)
+// Sensors : IR (D2), MQ-2 Smoke DO (D3, AO N/C!), HC-SR04 (D9/D10),
+//           LM35 (A0, 1.1V Internal AREF)${includeSw420 ? ", Optional SW-420 (D8)" : ""}
+// Power   : 9V 1A DC Barrel Adapter (MQ-2 heater draws ~150-160 mA!)
+// Library : LiquidCrystal I2C (v1.1.2 by Frank de Brabander)
+// =====================================================================
+
 #include <Wire.h>
 #include <LiquidCrystal_I2C.h>
 #include <Servo.h>
 
-const uint8_t IR_SENSOR_PIN = 2;   // IR Obstacle Sensor OUT (Active LOW)
-const uint8_t RED_LED_PIN   = 4;   // Red LED (via 220 Ohm)
-const uint8_t GREEN_LED_PIN = 5;   // Green LED (via 220 Ohm)
-const uint8_t SERVO_PIN     = 6;   // SG90 Servo Signal
-const uint8_t BUZZER_PIN    = 7;   // Active Piezo Buzzer (+)
-const uint8_t TRIG_PIN      = 9;   // HC-SR04 Trig
-const uint8_t ECHO_PIN      = 10;  // HC-SR04 Echo
-const uint8_t LM35_PIN      = A0;  // LM35 Vout (Middle pin)
+// ---- LOCKED PINOUT ----
+const uint8_t IR_SENSOR_PIN    = 2;   // IR Obstacle Sensor OUT (Active LOW)
+const uint8_t SMOKE_SENSOR_PIN = 3;   // MQ-2 DO (Active LOW; AO LEFT N/C!)
+const uint8_t RED_LED_PIN      = 4;   // Red Warning LED (via 220 Ohm)
+const uint8_t GREEN_LED_PIN    = 5;   // Green Safe LED (via 220 Ohm)
+const uint8_t SERVO_PIN        = 6;   // SG90 Servo Signal (Orange)
+const uint8_t BUZZER_PIN       = 7;   // Active Piezo Buzzer (+)
+${includeSw420 ? "const uint8_t SW420_PIN        = 8;   // Optional SW-420 DO (moved off D3!)\n" : ""}const uint8_t TRIG_PIN         = 9;   // HC-SR04 Trig
+const uint8_t ECHO_PIN         = 10;  // HC-SR04 Echo
+const uint8_t LM35_PIN         = A0;  // LM35 Vout (Middle pin, 1.1V AREF)
 
-const uint8_t LCD_ADDRESS        = 0x27;   // Use 0x3F if blank
-const float   INTERNAL_REF_MV    = 1100.0f; // Measure AREF-GND with multimeter
-const float   TEMP_TRIGGER_C     = 40.0f;
-const float   TEMP_CLEAR_C       = 38.0f;
-const float   OBSTACLE_DIST_CM   = 15.0f;
-const unsigned long GATE_HOLD_MS = 4500UL;
-const int GATE_OPEN_ANGLE = 0, GATE_CLOSE_ANGLE = 90;
+// ---- CONFIG & TIMING CONSTANTS ----
+const bool          USING_ACTIVE_BUZZER = true;
+const uint8_t       LCD_ADDRESS         = 0x27;    // Use 0x3F if blank
+const float         INTERNAL_REF_MV     = 1100.0f; // Measure AREF-GND (mV)
+const float         TEMP_TRIGGER_C      = 40.0f;
+const float         TEMP_CLEAR_C        = 38.0f;
+const float         OBSTACLE_DIST_CM    = 15.0f;
+const unsigned long IR_DEBOUNCE_MS      = 60UL;
+const unsigned long SMOKE_DEBOUNCE_MS   = 80UL;
+const unsigned long GATE_HOLD_MS        = 4500UL;
+const unsigned long SERVO_STEP_MS       = 12UL;
+const int           SERVO_STEP_DEG      = 3;
+const int           GATE_OPEN_ANGLE     = 0;
+const int           GATE_CLOSE_ANGLE    = 90;
 
+// ---- 5-STATE SAFETY PRIORITY ENUM ----
+enum SystemState {
+  STATE_IDLE,
+  STATE_TRAIN_COMING,
+  STATE_CAR_STUCK,
+  STATE_OVERHEAT,
+  STATE_SMOKE
+};
+
+const char* stateToText(SystemState st) {
+  switch (st) {
+    case STATE_SMOKE:        return "SMOKE_ALERT";
+    case STATE_OVERHEAT:     return "OVERHEAT";
+    case STATE_CAR_STUCK:    return "CAR_STUCK";
+    case STATE_TRAIN_COMING: return "TRAIN_COMING";
+    default:                 return "IDLE";
+  }
+}
+
+enum AlarmMode { ALARM_OFF, ALARM_PULSE, ALARM_CONTINUOUS };
+
+// ---- OBJECTS & GLOBALS ----
 LiquidCrystal_I2C lcd(LCD_ADDRESS, 16, 2);
 Servo gateServo;
-int currentGateAngle = 0, tempSamples[5] = {0};
+
+SystemState currentState = STATE_IDLE;
+int     currentGateAngle = GATE_OPEN_ANGLE;
+int     tempSamples[5]   = {0, 0, 0, 0, 0};
+long    tempSum          = 0;
 uint8_t tempIdx = 0, distIdx = 0;
-long tempSum = 0;
-float distSamples[3] = {999, 999, 999}, roadDistCm = 999, railTempC = 25;
-bool overheatActive = false, irCand = false, trainSeen = false, beepState = false;
-unsigned long lastServoMs = 0, irCandMs = 0, lastTrainMs = 0, lastUsMs = 0, lastTempMs = 0, lastBeepMs = 0;
+float   distSamples[3]   = {999.0f, 999.0f, 999.0f};
+float   roadDistCm       = 999.0f;
+float   railTempC        = 25.0f;
+
+bool irCandidateActive    = false;
+bool smokeCandidateActive = false;
+bool trainSeen            = false;
+bool overheatActive       = false;
+bool beepState            = false;
+
+// Serial simulation flags (t=train, h=heat, f=fire/smoke, r=reset, s=status)
+bool simTrain = false;
+bool simHeat  = false;
+bool simSmoke = false;
+
+unsigned long irCandidateStartMs    = 0;
+unsigned long smokeCandidateStartMs = 0;
+unsigned long lastTrainSeenMs       = 0;
+unsigned long lastUsMs              = 0;
+unsigned long lastTempMs            = 0;
+unsigned long lastServoMs           = 0;
+unsigned long lastBeepMs            = 0;
+unsigned long lastLogMs             = 0;
 char lastRows[2][17] = {"", ""};
 
 float median3(float a, float b, float c) {
@@ -1941,40 +2558,223 @@ float median3(float a, float b, float c) {
   if ((b >= a && b <= c) || (b >= c && b <= a)) return b;
   return c;
 }
+
 void writeRow(uint8_t r, const char* txt) {
-  char buf[17]; snprintf(buf, sizeof(buf), "%-16.16s", txt);
+  char buf[17];
+  snprintf(buf, sizeof(buf), "%-16.16s", txt);
   if (strncmp(lastRows[r], buf, 16) == 0) return;
-  memcpy(lastRows[r], buf, 17); lcd.setCursor(0, r); lcd.print(buf);
+  memcpy(lastRows[r], buf, 17);
+  lcd.setCursor(0, r);
+  lcd.print(buf);
+}
+
+void driveBuzzer(bool on, uint16_t freqHz) {
+  if (USING_ACTIVE_BUZZER) {
+    digitalWrite(BUZZER_PIN, on ? HIGH : LOW);
+  } else {
+    if (on) tone(BUZZER_PIN, freqHz);
+    else noTone(BUZZER_PIN);
+  }
+}
+
+bool updateIrDebounce(unsigned long nowMs) {
+  bool rawLow = (digitalRead(IR_SENSOR_PIN) == LOW);
+  if (rawLow) {
+    if (!irCandidateActive) { irCandidateActive = true; irCandidateStartMs = nowMs; }
+  } else {
+    irCandidateActive = false;
+  }
+  return irCandidateActive && (nowMs - irCandidateStartMs >= IR_DEBOUNCE_MS);
+}
+
+bool updateSmokeDebounce(unsigned long nowMs) {
+  bool rawLow = (digitalRead(SMOKE_SENSOR_PIN) == LOW);
+  if (rawLow) {
+    if (!smokeCandidateActive) { smokeCandidateActive = true; smokeCandidateStartMs = nowMs; }
+  } else {
+    smokeCandidateActive = false;
+  }
+  return smokeCandidateActive && (nowMs - smokeCandidateStartMs >= SMOKE_DEBOUNCE_MS);
+}
+
+void printStatus() {
+  Serial.print(F("State: ")); Serial.print(stateToText(currentState));
+  Serial.print(F(" | T: "));  Serial.print(railTempC, 1); Serial.print(F("C"));
+  if (simHeat) Serial.print(F("[SIM]"));
+  Serial.print(F(" | D: "));
+  if (roadDistCm > 99.0f) Serial.print(F(">99cm"));
+  else { Serial.print(roadDistCm, 1); Serial.print(F("cm")); }
+  Serial.print(F(" | MQ2: ")); Serial.print(digitalRead(SMOKE_SENSOR_PIN) == LOW ? F("LOW") : F("HIGH"));
+  if (simSmoke) Serial.print(F("[SIM]"));
+  Serial.print(F(" | IR: ")); Serial.print(digitalRead(IR_SENSOR_PIN) == LOW ? F("LOW") : F("HIGH"));
+  if (simTrain) Serial.print(F("[SIM]"));
+  Serial.print(F(" | Gate: ")); Serial.print(currentGateAngle); Serial.println(F("deg"));
+}
+
+void handleSerialCommands() {
+  while (Serial.available() > 0) {
+    char ch = (char)Serial.read();
+    if (ch == 'f' || ch == 'F') {
+      simSmoke = !simSmoke;
+      Serial.print(F("[SIM] Smoke/Fire = ")); Serial.println(simSmoke ? F("ON") : F("OFF"));
+      printStatus();
+    } else if (ch == 't' || ch == 'T') {
+      simTrain = !simTrain;
+      if (simTrain) { lastTrainSeenMs = millis(); trainSeen = true; }
+      Serial.print(F("[SIM] Train = ")); Serial.println(simTrain ? F("ON") : F("OFF"));
+      printStatus();
+    } else if (ch == 'h' || ch == 'H') {
+      simHeat = !simHeat;
+      Serial.print(F("[SIM] Overheat = ")); Serial.println(simHeat ? F("ON") : F("OFF"));
+      printStatus();
+    } else if (ch == 's' || ch == 'S') {
+      printStatus();
+    } else if (ch == 'r' || ch == 'R') {
+      simTrain = false;
+      simHeat  = false;
+      simSmoke = false;
+      trainSeen = false;
+      overheatActive = false;
+      Serial.println(F("[SIM] All simulation flags reset."));
+      printStatus();
+    }
+  }
+}
+
+void applyState(SystemState st, unsigned long nowMs) {
+  int targetAngle = GATE_OPEN_ANGLE;
+  bool redOn = false, greenOn = true;
+  AlarmMode alarmMode = ALARM_OFF;
+  uint16_t alarmFreqHz = 1200;
+  char r0[17], r1[17];
+
+  int t10 = (int)(railTempC >= 0 ? (railTempC * 10.0f + 0.5f) : (railTempC * 10.0f - 0.5f));
+  int dCm = (int)(roadDistCm + 0.5f);
+
+  switch (st) {
+    case STATE_SMOKE:
+      targetAngle = GATE_CLOSE_ANGLE;
+      redOn = true; greenOn = false;
+      alarmMode = ALARM_CONTINUOUS; alarmFreqHz = 2200;
+      snprintf(r0, sizeof(r0), "ALERT:FIRE/SMOKE");
+      snprintf(r1, sizeof(r1), "CROSSING LOCKED!");
+      break;
+
+    case STATE_OVERHEAT:
+      targetAngle = GATE_CLOSE_ANGLE;
+      redOn = true; greenOn = false;
+      alarmMode = ALARM_CONTINUOUS; alarmFreqHz = 2000;
+      snprintf(r0, sizeof(r0), "ALERT:RAIL HEAT!");
+      snprintf(r1, sizeof(r1), "Temp: %d.%d C", t10 / 10, abs(t10 % 10));
+      break;
+
+    case STATE_CAR_STUCK:
+      targetAngle = GATE_CLOSE_ANGLE;
+      redOn = true; greenOn = false;
+      alarmMode = ALARM_CONTINUOUS; alarmFreqHz = 2500;
+      snprintf(r0, sizeof(r0), "DANGER:CAR STUCK");
+      if (roadDistCm > 99.0f) snprintf(r1, sizeof(r1), ">99cm ALERT");
+      else snprintf(r1, sizeof(r1), "Dist:%2dcm ALERT!", dCm);
+      break;
+
+    case STATE_TRAIN_COMING:
+      targetAngle = GATE_CLOSE_ANGLE;
+      redOn = true; greenOn = false;
+      alarmMode = ALARM_PULSE; alarmFreqHz = 1200;
+      snprintf(r0, sizeof(r0), "GATE: CLOSED");
+      snprintf(r1, sizeof(r1), "TRAIN COMING!");
+      break;
+
+    case STATE_IDLE:
+    default:
+      snprintf(r0, sizeof(r0), roadDistCm < OBSTACLE_DIST_CM ? "GATE:OPEN (BUSY)" : "GATE:OPEN CLEAR");
+      if (roadDistCm > 99.0f) snprintf(r1, sizeof(r1), "T:%d.%dC D:>99cm", t10 / 10, abs(t10 % 10));
+      else snprintf(r1, sizeof(r1), "T:%d.%dC D:%2dcm", t10 / 10, abs(t10 % 10), dCm);
+      break;
+  }
+
+  digitalWrite(RED_LED_PIN, redOn ? HIGH : LOW);
+  digitalWrite(GREEN_LED_PIN, greenOn ? HIGH : LOW);
+
+  if (currentGateAngle != targetAngle && (nowMs - lastServoMs >= SERVO_STEP_MS)) {
+    lastServoMs = nowMs;
+    if (currentGateAngle < targetAngle) currentGateAngle = min(currentGateAngle + SERVO_STEP_DEG, targetAngle);
+    else currentGateAngle = max(currentGateAngle - SERVO_STEP_DEG, targetAngle);
+    gateServo.write(constrain(currentGateAngle, 0, 180));
+  }
+
+  if (alarmMode == ALARM_CONTINUOUS) {
+    driveBuzzer(true, alarmFreqHz);
+  } else if (alarmMode == ALARM_PULSE) {
+    if (nowMs - lastBeepMs >= 250UL) { lastBeepMs = nowMs; beepState = !beepState; }
+    driveBuzzer(beepState, alarmFreqHz);
+  } else {
+    beepState = false;
+    driveBuzzer(false, alarmFreqHz);
+  }
+
+  writeRow(0, r0);
+  writeRow(1, r1);
 }
 
 void setup() {
   Serial.begin(9600);
-  pinMode(IR_SENSOR_PIN, INPUT_PULLUP);
-  pinMode(RED_LED_PIN, OUTPUT); pinMode(GREEN_LED_PIN, OUTPUT);
-  pinMode(BUZZER_PIN, OUTPUT);  pinMode(TRIG_PIN, OUTPUT); pinMode(ECHO_PIN, INPUT);
-  analogReference(INTERNAL);
-  analogRead(LM35_PIN); delay(25); // Let 1.1V AREF capacitor settle
-  for (int i = 0; i < 5; i++) { tempSamples[i] = analogRead(LM35_PIN); tempSum += tempSamples[i]; delay(5); }
-  railTempC = ((tempSum / 5.0f) * (INTERNAL_REF_MV / 1024.0f)) / 10.0f;
-  gateServo.attach(SERVO_PIN); gateServo.write(GATE_OPEN_ANGLE);
+  pinMode(IR_SENSOR_PIN,    INPUT_PULLUP);
+  pinMode(SMOKE_SENSOR_PIN, INPUT_PULLUP); // MQ-2 DO (Active LOW); AO LEFT N/C!
+${includeSw420 ? "  pinMode(SW420_PIN,        INPUT);        // Optional SW-420 on D8\n" : ""}  pinMode(RED_LED_PIN,      OUTPUT);
+  pinMode(GREEN_LED_PIN,    OUTPUT);
+  pinMode(BUZZER_PIN,       OUTPUT);
+  pinMode(TRIG_PIN,         OUTPUT);
+  pinMode(ECHO_PIN,         INPUT);
+
+  digitalWrite(TRIG_PIN, LOW);
+  digitalWrite(BUZZER_PIN, LOW);
+  digitalWrite(RED_LED_PIN, LOW);
   digitalWrite(GREEN_LED_PIN, HIGH);
-  lcd.init(); lcd.backlight();
-  writeRow(0, "SMART RAIL GUARD"); writeRow(1, "System Ready...");
-  delay(1500); lcd.clear(); lastRows[0][0] = lastRows[1][0] = 0;
+
+  // Switch ADC reference to 1.1V INTERNAL for LM35 on A0 (NEVER connect MQ-2 AO!)
+  analogReference(INTERNAL);
+  analogRead(LM35_PIN);
+  delay(25); // Let 1.1V AREF capacitor settle
+
+  tempSum = 0;
+  for (int i = 0; i < 5; i++) {
+    tempSamples[i] = analogRead(LM35_PIN);
+    tempSum += tempSamples[i];
+    delay(5);
+  }
+  railTempC = ((tempSum / 5.0f) * (INTERNAL_REF_MV / 1024.0f)) / 10.0f;
+
+  gateServo.attach(SERVO_PIN);
+  gateServo.write(GATE_OPEN_ANGLE);
+
+  lcd.init(); // Use lcd.begin() if using a different LiquidCrystal_I2C fork
+  lcd.backlight();
+  writeRow(0, "SMART RAIL GUARD");
+  writeRow(1, "MQ-2 + LM35 Init");
+  delay(1500);
+  lcd.clear();
+  lastRows[0][0] = '\0';
+  lastRows[1][0] = '\0';
+
+  Serial.println(F("Ready. Cmds: s=status, t=train, h=heat, f=fire/smoke, r=reset"));
 }
 
 void loop() {
-  unsigned long now = millis();
-  // 1. Debounced IR (60ms) + 4.5s Hold Timer
-  bool rawLow = (digitalRead(IR_SENSOR_PIN) == LOW);
-  if (rawLow) { if (!irCand) { irCand = true; irCandMs = now; } } else irCand = false;
-  bool irDet = irCand && (now - irCandMs >= 60UL);
-  if (irDet) { lastTrainMs = now; trainSeen = true; }
-  bool trainActive = irDet || (trainSeen && (now - lastTrainMs < GATE_HOLD_MS));
+  unsigned long nowMs = millis();
+  handleSerialCommands();
 
-  // 2. Ultrasonic 3-Sample Median
-  if (now - lastUsMs >= 65UL) {
-    lastUsMs = now;
+  // 1. MQ-2 Smoke / Gas Sensor (D3, Active LOW, 80 ms debounce)
+  bool smokeActive = updateSmokeDebounce(nowMs) || simSmoke;
+
+  // 2. IR Train Sensor (D2, Active LOW, 60 ms debounce) + 4.5s GATE_HOLD_MS
+  bool irDet = updateIrDebounce(nowMs);
+  if (irDet || simTrain) { lastTrainSeenMs = nowMs; trainSeen = true; }
+  bool trainActive = irDet || simTrain || (trainSeen && (nowMs - lastTrainSeenMs < GATE_HOLD_MS));
+
+  // 3. HC-SR04 Ultrasonic (3-sample median filter)
+  if (nowMs - lastUsMs >= 65UL) {
+    lastUsMs = nowMs;
     digitalWrite(TRIG_PIN, LOW); delayMicroseconds(2);
     digitalWrite(TRIG_PIN, HIGH); delayMicroseconds(10); digitalWrite(TRIG_PIN, LOW);
     unsigned long dur = pulseIn(ECHO_PIN, HIGH, 25000UL);
@@ -1983,287 +2783,39 @@ void loop() {
     roadDistCm = median3(distSamples[0], distSamples[1], distSamples[2]);
   }
 
-  // 3. LM35 5-Sample Moving Average + Hysteresis
-  if (now - lastTempMs >= 50UL) {
-    lastTempMs = now;
+  // 4. LM35 Temperature (5-sample moving average + 40C/38C hysteresis)
+  if (nowMs - lastTempMs >= 50UL) {
+    lastTempMs = nowMs;
     int raw = analogRead(LM35_PIN);
     tempSum = tempSum - tempSamples[tempIdx] + raw;
-    tempSamples[tempIdx] = raw; tempIdx = (tempIdx + 1) % 5;
+    tempSamples[tempIdx] = raw;
+    tempIdx = (tempIdx + 1) % 5;
     railTempC = ((tempSum / 5.0f) * (INTERNAL_REF_MV / 1024.0f)) / 10.0f;
   }
   if (railTempC >= TEMP_TRIGGER_C) overheatActive = true;
   else if (railTempC <= TEMP_CLEAR_C) overheatActive = false;
+  bool heatActive = overheatActive || simHeat;
 
-  // 4. Priority Tree
-  int target = GATE_OPEN_ANGLE;
-  bool red = false, green = true;
-  int alarm = 0; // 0=off, 1=pulse, 2=continuous
-  char r0[17], r1[17];
-  int t10 = (int)(railTempC * 10.0f + 0.5f);
+  // 5. 5-State Safety Priority Chain (Highest -> Lowest)
+  SystemState nextState = STATE_IDLE;
+  if (smokeActive)                                           nextState = STATE_SMOKE;
+  else if (heatActive)                                       nextState = STATE_OVERHEAT;
+  else if (trainActive && roadDistCm < OBSTACLE_DIST_CM)     nextState = STATE_CAR_STUCK;
+  else if (trainActive)                                      nextState = STATE_TRAIN_COMING;
+  else                                                       nextState = STATE_IDLE;
 
-  if (overheatActive) {
-    target = GATE_CLOSE_ANGLE; red = true; green = false; alarm = 2;
-    snprintf(r0, 17, "ALERT:RAIL HEAT!");
-    snprintf(r1, 17, "Temp: %d.%d C", t10 / 10, t10 % 10);
-  } else if (trainActive && roadDistCm < OBSTACLE_DIST_CM) {
-    target = GATE_CLOSE_ANGLE; red = true; green = false; alarm = 2;
-    snprintf(r0, 17, "DANGER:CAR STUCK");
-    snprintf(r1, 17, "Dist:%2dcm ALERT!", (int)(roadDistCm + 0.5f));
-  } else if (trainActive) {
-    target = GATE_CLOSE_ANGLE; red = true; green = false; alarm = 1;
-    snprintf(r0, 17, "GATE: CLOSED"); snprintf(r1, 17, "TRAIN COMING!");
-  } else {
-    snprintf(r0, 17, roadDistCm < OBSTACLE_DIST_CM ? "GATE:OPEN (BUSY)" : "GATE:OPEN CLEAR");
-    if (roadDistCm > 99) snprintf(r1, 17, "T:%d.%dC D:>99cm", t10 / 10, t10 % 10);
-    else snprintf(r1, 17, "T:%d.%dC D:%2dcm", t10 / 10, t10 % 10, (int)(roadDistCm + 0.5f));
+  if (nextState != currentState) {
+    currentState = nextState;
+    printStatus();
   }
+  applyState(currentState, nowMs);
 
-  digitalWrite(RED_LED_PIN, red); digitalWrite(GREEN_LED_PIN, green);
-  if (currentGateAngle != target && now - lastServoMs >= 12UL) {
-    lastServoMs = now;
-    currentGateAngle += (currentGateAngle < target) ? 3 : -3;
-    gateServo.write(constrain(currentGateAngle, 0, 90));
+  // Periodic Serial telemetry every 1s
+  if (nowMs - lastLogMs >= 1000UL) {
+    lastLogMs = nowMs;
+    printStatus();
   }
-  if (alarm == 2) digitalWrite(BUZZER_PIN, HIGH);
-  else if (alarm == 1) {
-    if (now - lastBeepMs >= 250UL) { lastBeepMs = now; beepState = !beepState; }
-    digitalWrite(BUZZER_PIN, beepState);
-  } else digitalWrite(BUZZER_PIN, LOW);
-
-  writeRow(0, r0); writeRow(1, r1);
 }`;
-      } else if (appState.mode === "piezo") {
-        const isDisc = appState.piezoType === "disc";
-        return `// SHLOK MAURYA — PIEZOELECTRIC TRACK GUARD (ALTERNATIVE BUILD)
-// Hardware: ${isDisc ? "27mm Brass Piezo Disc on A1 (1M + 10k + 5.1V Zener)" : "SW-420 Vibration Module on D3"}
-#include <Wire.h>
-#include <LiquidCrystal_I2C.h>
-#include <Servo.h>
-
-const uint8_t IR_SENSOR_PIN = 2;   // IR Obstacle Sensor OUT (Active LOW)
-const uint8_t PIEZO_DIG_PIN = 3;   // SW-420 DO pin
-const uint8_t RED_LED_PIN   = 4;
-const uint8_t GREEN_LED_PIN = 5;
-const uint8_t SERVO_PIN     = 6;
-const uint8_t BUZZER_PIN    = 7;
-const uint8_t TRIG_PIN      = 9;
-const uint8_t ECHO_PIN      = 10;
-const uint8_t PIEZO_ANA_PIN = A1;  // 27mm Disc + Protection PCB
-
-const bool USE_ANALOG_DISC        = ${isDisc ? "true" : "false"};
-const int  PIEZO_THRESHOLD_ADC    = 180;    // ~0.88V shock spike (5V ref)
-const unsigned long SHOCK_HOLD_MS = 5000UL; // Lock gate 5s on track shock
-const unsigned long GATE_HOLD_MS  = 4500UL;
-
-LiquidCrystal_I2C lcd(0x27, 16, 2);
-Servo gateServo;
-int gateAngle = 0;
-uint8_t distIdx = 0;
-float distSamples[3] = {999, 999, 999}, roadDistCm = 999.0f;
-unsigned long irCandMs = 0, lastTrainMs = 0, lastShockMs = 0, lastServoMs = 0, lastUsMs = 0, lastBeepMs = 0;
-bool irCand = false, trainSeen = false, shockSeen = false, beepState = false;
-char lastRows[2][17] = {"", ""};
-
-float median3(float a, float b, float c) {
-  if ((a >= b && a <= c) || (a >= c && a <= b)) return a;
-  if ((b >= a && b <= c) || (b >= c && b <= a)) return b;
-  return c;
-}
-void writeRow(uint8_t r, const char* txt) {
-  char buf[17]; snprintf(buf, sizeof(buf), "%-16.16s", txt);
-  if (strncmp(lastRows[r], buf, 16) == 0) return;
-  memcpy(lastRows[r], buf, 17); lcd.setCursor(0, r); lcd.print(buf);
-}
-
-void setup() {
-  Serial.begin(9600);
-  pinMode(IR_SENSOR_PIN, INPUT_PULLUP);
-  pinMode(PIEZO_DIG_PIN, INPUT);
-  pinMode(RED_LED_PIN, OUTPUT); pinMode(GREEN_LED_PIN, OUTPUT);
-  pinMode(BUZZER_PIN, OUTPUT);  pinMode(TRIG_PIN, OUTPUT); pinMode(ECHO_PIN, INPUT);
-  gateServo.attach(SERVO_PIN); gateServo.write(0);
-  digitalWrite(GREEN_LED_PIN, HIGH);
-  lcd.init(); lcd.backlight();
-  writeRow(0, "PIEZO RAIL GUARD"); writeRow(1, "System Ready...");
-  delay(1500); lcd.clear(); lastRows[0][0] = lastRows[1][0] = 0;
-}
-
-void loop() {
-  unsigned long now = millis();
-  // 1. Debounced IR (60ms) + 4.5s Hold Timer
-  bool rawLow = (digitalRead(IR_SENSOR_PIN) == LOW);
-  if (rawLow) { if (!irCand) { irCand = true; irCandMs = now; } } else irCand = false;
-  bool irDet = irCand && (now - irCandMs >= 60UL);
-  if (irDet) { lastTrainMs = now; trainSeen = true; }
-  bool trainActive = irDet || (trainSeen && (now - lastTrainMs < GATE_HOLD_MS));
-
-  // 2. Piezo Shock Detection + 5s Latch
-  bool shockHit = USE_ANALOG_DISC ? (analogRead(PIEZO_ANA_PIN) >= PIEZO_THRESHOLD_ADC)
-                                  : (digitalRead(PIEZO_DIG_PIN) == HIGH);
-  if (shockHit) { lastShockMs = now; shockSeen = true; }
-  bool shockActive = shockSeen && (now - lastShockMs < SHOCK_HOLD_MS);
-
-  // 3. Ultrasonic 3-Sample Median
-  if (now - lastUsMs >= 65UL) {
-    lastUsMs = now;
-    digitalWrite(TRIG_PIN, LOW); delayMicroseconds(2);
-    digitalWrite(TRIG_PIN, HIGH); delayMicroseconds(10); digitalWrite(TRIG_PIN, LOW);
-    unsigned long d = pulseIn(ECHO_PIN, HIGH, 25000UL);
-    distSamples[distIdx] = (d == 0) ? 999.0f : (d * 0.0343f) / 2.0f;
-    distIdx = (distIdx + 1) % 3;
-    roadDistCm = median3(distSamples[0], distSamples[1], distSamples[2]);
-  }
-
-  // 4. Priority Tree + Cached LCD
-  int target = 0; bool red = false, green = true; int alarm = 0;
-  char r0[17], r1[17];
-  if (shockActive) {
-    target = 90; red = true; green = false; alarm = 2;
-    snprintf(r0, 17, "ALERT:RAIL SHOCK"); snprintf(r1, 17, "TRACK VIBRATION!");
-  } else if (trainActive && roadDistCm < 15.0f) {
-    target = 90; red = true; green = false; alarm = 2;
-    snprintf(r0, 17, "DANGER:CAR STUCK"); snprintf(r1, 17, "Dist:%2dcm ALERT!", (int)(roadDistCm + 0.5f));
-  } else if (trainActive) {
-    target = 90; red = true; green = false; alarm = 1;
-    snprintf(r0, 17, "GATE: CLOSED"); snprintf(r1, 17, "TRAIN COMING!");
-  } else {
-    snprintf(r0, 17, roadDistCm < 15.0f ? "GATE:OPEN (BUSY)" : "GATE:OPEN CLEAR");
-    if (roadDistCm > 99) snprintf(r1, 17, "PZ:OK D:>99cm");
-    else snprintf(r1, 17, "PZ:OK D:%2dcm", (int)(roadDistCm + 0.5f));
-  }
-
-  digitalWrite(RED_LED_PIN, red); digitalWrite(GREEN_LED_PIN, green);
-  if (gateAngle != target && now - lastServoMs >= 12UL) {
-    lastServoMs = now;
-    gateAngle += (gateAngle < target) ? 3 : -3;
-    gateServo.write(constrain(gateAngle, 0, 90));
-  }
-  if (alarm == 2) digitalWrite(BUZZER_PIN, HIGH);
-  else if (alarm == 1) {
-    if (now - lastBeepMs >= 250UL) { lastBeepMs = now; beepState = !beepState; }
-    digitalWrite(BUZZER_PIN, beepState);
-  } else digitalWrite(BUZZER_PIN, LOW);
-
-  writeRow(0, r0); writeRow(1, r1);
-}`;
-      } else {
-        const isDisc = appState.piezoType === "disc";
-        return `// SHLOK MAURYA — HYBRID THERMAL (LM35) + PIEZO TRACK GUARD (4-SENSOR)
-// Pins: IR=D2, SW420=D3, Red=D4, Green=D5, Servo=D6, Buzzer=D7,
-//       Trig=D9, Echo=D10, LM35=A0 (1.1V Ref), PiezoDisc=A1, LCD=A4/A5
-// Priority: 1) OVERHEAT (LM35 >=40C) -> 2) RAIL SHOCK (Piezo)
-//           -> 3) CAR STUCK (IR + <15cm) -> 4) TRAIN COMING -> 5) IDLE
-// Note: analogReference(INTERNAL) sets AREF=1.1V for ALL analog pins.
-//       Use SW-420 on D3 (digital) OR lower piezo threshold (~400 ADC = 0.43V) on A1!
-#include <Wire.h>
-#include <LiquidCrystal_I2C.h>
-#include <Servo.h>
-
-const uint8_t IR_PIN = 2, PIEZO_D_PIN = 3, RED_PIN = 4, GRN_PIN = 5;
-const uint8_t SERVO_PIN = 6, BUZZ_PIN = 7, TRIG_PIN = 9, ECHO_PIN = 10;
-const uint8_t LM35_PIN = A0, PIEZO_A_PIN = A1;
-const bool USE_PIEZO_DISC = ${isDisc ? "true" : "false"};
-
-LiquidCrystal_I2C lcd(0x27, 16, 2);
-Servo gateServo;
-int angle = 0, tempSamples[5] = {0};
-uint8_t tempIdx = 0, distIdx = 0;
-long tempSum = 0;
-float distSamples[3] = {999, 999, 999}, cm = 999.0f, tempC = 25.0f;
-bool overheat = false, irCand = false, trainSeen = false, shockSeen = false, beep = false;
-unsigned long irCandMs = 0, lastTrain = 0, lastShock = 0, lastUs = 0, lastTemp = 0, lastServo = 0, lastBeep = 0;
-char lastRows[2][17] = {"", ""};
-
-float median3(float a, float b, float c) {
-  if ((a >= b && a <= c) || (a >= c && a <= b)) return a;
-  if ((b >= a && b <= c) || (b >= c && b <= a)) return b;
-  return c;
-}
-void writeRow(uint8_t r, const char* txt) {
-  char buf[17]; snprintf(buf, sizeof(buf), "%-16.16s", txt);
-  if (strncmp(lastRows[r], buf, 16) == 0) return;
-  memcpy(lastRows[r], buf, 17); lcd.setCursor(0, r); lcd.print(buf);
-}
-
-void setup() {
-  Serial.begin(9600);
-  pinMode(IR_PIN, INPUT_PULLUP); pinMode(PIEZO_D_PIN, INPUT);
-  pinMode(RED_PIN, OUTPUT); pinMode(GRN_PIN, OUTPUT);
-  pinMode(BUZZ_PIN, OUTPUT); pinMode(TRIG_PIN, OUTPUT); pinMode(ECHO_PIN, INPUT);
-  analogReference(INTERNAL); analogRead(LM35_PIN); delay(25);
-  for (int i = 0; i < 5; i++) { tempSamples[i] = analogRead(LM35_PIN); tempSum += tempSamples[i]; delay(5); }
-  tempC = ((tempSum / 5.0f) * (1100.0f / 1024.0f)) / 10.0f;
-  gateServo.attach(SERVO_PIN); gateServo.write(0);
-  digitalWrite(GRN_PIN, HIGH);
-  lcd.init(); lcd.backlight();
-  writeRow(0, "HYBRID RAIL GRD"); writeRow(1, "System Ready...");
-  delay(1200); lcd.clear(); lastRows[0][0] = lastRows[1][0] = 0;
-}
-
-void loop() {
-  unsigned long now = millis();
-  // 1. Debounced IR + 4.5s hold
-  bool rawLow = (digitalRead(IR_PIN) == LOW);
-  if (rawLow) { if (!irCand) { irCand = true; irCandMs = now; } } else irCand = false;
-  bool irDet = irCand && (now - irCandMs >= 60UL);
-  if (irDet) { lastTrain = now; trainSeen = true; }
-  bool train = irDet || (trainSeen && (now - lastTrain < 4500UL));
-
-  // 2. Piezo Shock + 5s latch
-  bool shockHit = USE_PIEZO_DISC ? (analogRead(PIEZO_A_PIN) > 400) : (digitalRead(PIEZO_D_PIN) == HIGH);
-  if (shockHit) { lastShock = now; shockSeen = true; }
-  bool shock = shockSeen && (now - lastShock < 5000UL);
-
-  // 3. LM35 5-sample average + hysteresis
-  if (now - lastTemp >= 50UL) {
-    lastTemp = now;
-    int raw = analogRead(LM35_PIN);
-    tempSum = tempSum - tempSamples[tempIdx] + raw;
-    tempSamples[tempIdx] = raw; tempIdx = (tempIdx + 1) % 5;
-    tempC = ((tempSum / 5.0f) * (1100.0f / 1024.0f)) / 10.0f;
-  }
-  if (tempC >= 40.0f) overheat = true; else if (tempC <= 38.0f) overheat = false;
-
-  // 4. Ultrasonic 3-sample median
-  if (now - lastUs >= 65UL) {
-    lastUs = now;
-    digitalWrite(TRIG_PIN, LOW); delayMicroseconds(2);
-    digitalWrite(TRIG_PIN, HIGH); delayMicroseconds(10); digitalWrite(TRIG_PIN, LOW);
-    unsigned long d = pulseIn(ECHO_PIN, HIGH, 25000UL);
-    distSamples[distIdx] = (d == 0) ? 999.0f : (d * 0.0343f) / 2.0f;
-    distIdx = (distIdx + 1) % 3;
-    cm = median3(distSamples[0], distSamples[1], distSamples[2]);
-  }
-
-  // 5. Priority Tree
-  int tgt = (overheat || shock || train) ? 90 : 0;
-  digitalWrite(RED_PIN, tgt == 90); digitalWrite(GRN_PIN, tgt == 0);
-  if (angle != tgt && now - lastServo >= 12UL) {
-    lastServo = now; angle += (angle < tgt) ? 3 : -3; gateServo.write(constrain(angle, 0, 90));
-  }
-
-  char r0[17], r1[17];
-  int t10 = (int)(tempC * 10.0f + 0.5f);
-  if (overheat) {
-    snprintf(r0, 17, "ALERT:RAIL HEAT!"); digitalWrite(BUZZ_PIN, HIGH);
-  } else if (shock) {
-    snprintf(r0, 17, "ALERT:RAIL SHOCK"); digitalWrite(BUZZ_PIN, HIGH);
-  } else if (train && cm < 15.0f) {
-    snprintf(r0, 17, "DANGER:CAR STUCK"); digitalWrite(BUZZ_PIN, HIGH);
-  } else if (train) {
-    snprintf(r0, 17, "GATE: CLOSED");
-    if (now - lastBeep >= 250UL) { lastBeep = now; beep = !beep; }
-    digitalWrite(BUZZ_PIN, beep);
-  } else {
-    snprintf(r0, 17, cm < 15.0f ? "GATE:OPEN (BUSY)" : "GATE:OPEN CLEAR");
-    digitalWrite(BUZZ_PIN, LOW);
-  }
-  if (cm > 99) snprintf(r1, 17, "T:%d.%dC D:>99cm", t10 / 10, t10 % 10);
-  else snprintf(r1, 17, "T:%d.%dC D:%2dcm", t10 / 10, t10 % 10, (int)(cm + 0.5f));
-
-  writeRow(0, r0); writeRow(1, r1);
-}`;
-      }
     }
 
     // ===== MOBILE DRAWER / BOTTOM SHEET CONTROLS =====
@@ -2325,29 +2877,24 @@ void loop() {
     // ===== RENDER PINOUT, CODE, QUICK CHIPS, BUILD STEPS =====
     function renderPinout() {
       const rows = [
-        ["ir", "IR Obstacle Sensor", "D2", "Upstream train detection (Active LOW)"],
-        ["signals", "Red Warning LED", "D4", "Via 220Ω resistor on Zero-PCB"],
-        ["signals", "Green Safe LED", "D5", "Via 220Ω resistor on Zero-PCB"],
-        ["servo", "SG90 Servo Motor", "D6", "Smooth 3° gate sweep (0°–90°)"],
-        ["buzzer", "Active Piezo Buzzer", "D7", "250ms pulse / continuous danger"],
-        ["ultrasonic", "HC-SR04 Ultrasonic", "D9 / D10", "Trig=D9, Echo=D10 (3-sample median)"],
-        ["lcd", "16×2 I2C LCD (0x27)", "A4 / A5", "SDA=A4, SCL=A5 (cached rows)"]
+        ["ir", "IR Obstacle Sensor", "D2", "Upstream train detection (Active LOW, 60 ms)", ""],
+        ["mq2", "MQ-2 Gas & Smoke (DO)", "D3", "Active LOW, 80 ms debounce (~150–160 mA heater)", "mq2"],
+        ["mq2", "MQ-2 Analog Out (AO)", "N/C", "LEAVE UNCONNECTED — 1.1V INTERNAL AREF active!", "nc"],
+        ["signals", "Red Warning LED", "D4", "Via 220Ω resistor on Zero-PCB", ""],
+        ["signals", "Green Safe LED", "D5", "Via 220Ω resistor on Zero-PCB", ""],
+        ["servo", "SG90 Servo Motor", "D6", "Smooth 3° gate sweep (0°–90°)", ""],
+        ["buzzer", "Active Piezo Buzzer", "D7", "250 ms pulse / continuous danger", ""],
+        ["ultrasonic", "HC-SR04 Ultrasonic", "D9 / D10", "Trig=D9, Echo=D10 (3-sample median)", ""],
+        ["lm35", "LM35 Temp Sensor", "A0", "1.1V Internal Ref (40°C/38°C hyst.)", ""],
+        ["lcd", "16×2 I2C LCD (0x27)", "A4 / A5", "SDA=A4, SCL=A5 (cached rows)", ""]
       ];
-      if (appState.mode !== "piezo") {
-        rows.splice(6, 0, ["lm35", "LM35 Temp Sensor", "A0", "1.1V Internal Ref (40°C/38°C hyst.)"]);
-      }
-      if (appState.mode !== "thermal") {
-        rows.splice(rows.length - 1, 0, [
-          "piezo",
-          appState.piezoType === "disc" ? "27mm Piezo Disc + PCB" : "SW-420 Vibration Mod.",
-          appState.piezoType === "disc" ? "A1" : "D3",
-          appState.piezoType === "disc" ? "1MΩ + 10kΩ + 5.1V Zener clamp" : "Digital shock comparator output"
-        ]);
+      if (appState.mode === "sw420") {
+        rows.splice(7, 0, ["sw420", "SW-420 Vibration (Opt.)", "D8", "Moved off D3 to keep MQ-2 DO locked", "opt"]);
       }
       const tbl = document.getElementById("pinout-table-body");
       tbl.innerHTML =
         `<thead><tr><th>Component</th><th>Pin</th><th>Function</th></tr></thead><tbody>` +
-        rows.map(r => `<tr data-part="${r[0]}" tabindex="0" role="button" aria-label="Inspect ${r[1]} on pin ${r[2]}"><td><strong>${r[1]}</strong></td><td><span class="pin-chip">${r[2]}</span></td><td style="color:var(--muted)">${r[3]}</td></tr>`).join("") +
+        rows.map(r => `<tr data-part="${r[0]}" tabindex="0" role="button" aria-label="Inspect ${r[1]} on pin ${r[2]}"><td><strong>${r[1]}</strong></td><td><span class="pin-chip ${r[4]}">${r[2]}</span></td><td style="color:var(--muted)">${r[3]}</td></tr>`).join("") +
         `</tbody>`;
 
       tbl.querySelectorAll("tr[data-part]").forEach(tr => {
@@ -2364,11 +2911,10 @@ void loop() {
 
     function renderQuickPartChips() {
       const wrap = document.getElementById("quick-parts-chips");
-      const order = ["arduino", "zeropcb", "ir", "ultrasonic", "lm35", "piezo", "servo", "lcd", "signals", "buzzer", "rails", "train", "car"];
+      const order = ["arduino", "zeropcb", "mq2", "ir", "ultrasonic", "lm35", "sw420", "servo", "lcd", "signals", "buzzer", "rails", "train", "car"];
       wrap.innerHTML = "";
       order.forEach(key => {
-        if (key === "lm35" && appState.mode === "piezo") return;
-        if (key === "piezo" && appState.mode === "thermal") return;
+        if (key === "sw420" && appState.mode !== "sw420") return;
         const btn = document.createElement("button");
         btn.type = "button";
         btn.className = "part-chip" + (appState.activeInspPart === key ? " active" : "");
@@ -2386,10 +2932,8 @@ void loop() {
 
     function renderCodeTab() {
       document.getElementById("code-display").textContent = getArduinoCode();
-      const lbl = appState.mode === "thermal" ? "Thermal LM35 (1.1V Ref)" :
-                  appState.mode === "piezo" ? ("Piezo Only (" + (appState.piezoType === "disc" ? "27mm Disc" : "SW-420") + ")") :
-                  ("Hybrid LM35 + " + (appState.piezoType === "disc" ? "27mm Disc" : "SW-420"));
-      document.getElementById("code-mode-label").textContent = lbl;
+      document.getElementById("code-mode-label").textContent =
+        appState.mode === "sw420" ? "4-Sensor + Opt. SW-420 (D8)" : "4-Sensor Core (LM35 + MQ-2)";
     }
 
     const stepsEl = document.getElementById("steps-container");
@@ -2434,8 +2978,9 @@ void loop() {
     const partLabels = {};
 
     let lcdCtx, lcdTexture, railMat, redLedMat, greenLedMat, redHalo, greenHalo, irLedMat, irBeamMesh;
-    let servoArmPivot, trainGroup, carGroup, usWaveGroup, shockWaveDisc, shockWaveSw, buzzerWaveMesh;
-    let lm35Group, piezoDiscGroup, sw420Group;
+    let servoArmPivot, trainGroup, carGroup, usWaveGroup, shockWaveSw, buzzerWaveMesh;
+    let lm35Group, mq2Group, mq2DoLedMat, mq2SmokeGroup, sw420Group;
+    let mq2SmokeParticles = [];
     let highlightEntries = []; // { ring, partKey }
 
     const camTarget = (typeof THREE !== "undefined") ? new THREE.Vector3(0, 1.5, 0) : null;
@@ -2448,11 +2993,11 @@ void loop() {
       top:      { r: 52, th: 0.01, ph: 0.08, tx: 0, ty: 0,   tz: 0 },
       crossing: { r: 24, th: 0.72, ph: 0.96, tx: 2, ty: 2.0, tz: 0.5 },
       pcb:      { r: 24, th: -0.55, ph: 0.72, tx: 13, ty: 2.0, tz: -7 },
+      mq2:      { r: 16, th: 0.55, ph: 0.95, tx: 17.6, ty: 2.0, tz: 5.0 },
       lcd:      { r: 22, th: 0.12, ph: 1.15, tx: 12.8, ty: 2.6, tz: 11 }
     };
 
     function getPresetRadius(baseR) {
-      // Pull camera slightly back on narrow portrait screens so entire 45cm board fits!
       const aspect = window.innerWidth / Math.max(1, window.innerHeight);
       if (aspect < 0.75) return Math.min(84, baseR * 1.38);
       if (aspect < 1.0) return Math.min(82, baseR * 1.18);
@@ -2476,9 +3021,6 @@ void loop() {
     }
 
     function getActivePartGroup(key) {
-      if (key === "piezo") {
-        return appState.piezoType === "sw420" ? sw420Group : piezoDiscGroup;
-      }
       return partMap[key];
     }
 
@@ -2500,7 +3042,7 @@ void loop() {
         const rad = Math.max(size.x, size.z) * 0.56 + 0.55;
         const ringGeo = new THREE.RingGeometry(rad, rad + 0.36, 40);
         const ringMat = new THREE.MeshBasicMaterial({
-          color: 0x38bdf8,
+          color: k === "mq2" ? 0x22d3ee : 0x38bdf8,
           side: THREE.DoubleSide,
           transparent: true,
           opacity: 0.9,
@@ -2562,10 +3104,11 @@ void loop() {
       const anchorOffsets = {
         arduino: [10.6, 4.0, -9.6],
         zeropcb: [16.5, 2.7, -9.0],
+        mq2: [17.6, 3.6, 5.0],
         ir: [-13.0, 3.6, -4.6],
         ultrasonic: [-3.2, 3.3, 3.0],
         lm35: [-7.5, 2.0, 2.2],
-        piezo: [-7.5, 1.8, -3.5],
+        sw420: [-7.5, 1.8, -3.5],
         servo: [-2.0, 4.3, -3.5],
         lcd: [13.5, 4.9, 10.6],
         signals: [7.6, 7.2, -3.8],
@@ -2871,30 +3414,108 @@ void loop() {
       lm35Group.add(pvcTape);
       registerPart("lm35", lm35Group);
 
-      // 8A. 27mm Brass Piezo Disc + Protection PCB
-      piezoDiscGroup = new THREE.Group();
-      const brassDisc = new THREE.Mesh(new THREE.CylinderGeometry(1.35, 1.35, 0.08, 28), new THREE.MeshStandardMaterial({ color: 0xd97706, metalness: 0.85, roughness: 0.25 }));
-      brassDisc.position.set(-7.5, 0.3, -2.95);
-      piezoDiscGroup.add(brassDisc);
-      const ceramic = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 0.95, 0.11, 24), new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.4 }));
-      ceramic.position.set(-7.5, 0.32, -2.95);
-      piezoDiscGroup.add(ceramic);
-      const protPcb = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.18, 1.8), new THREE.MeshStandardMaterial({ color: 0x15803d }));
-      protPcb.position.set(-7.5, 0.34, -5.2);
-      piezoDiscGroup.add(protPcb);
-      const zener = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.75, 10), new THREE.MeshStandardMaterial({ color: 0xf97316 }));
-      zener.rotation.z = Math.PI / 2; zener.position.set(-7.5, 0.56, -5.2);
-      piezoDiscGroup.add(zener);
-      shockWaveDisc = new THREE.Mesh(
-        new THREE.RingGeometry(1.4, 1.8, 32),
-        new THREE.MeshBasicMaterial({ color: 0xa78bfa, side: THREE.DoubleSide, transparent: true, opacity: 0, depthWrite: false })
+      // 8A. MQ-2 Gas & Smoke Sensor Module (Right/control side, raised for airflow, 1-2cm clear of foam/rails)
+      mq2Group = new THREE.Group();
+      const mq2X = 17.6, mq2Z = 5.0;
+      const pinMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.85, roughness: 0.28 });
+      // 4 raised male header pins (VCC, GND, DO, AO) lifting PCB above sunboard for airflow
+      [-1.05, -0.35, 0.35, 1.05].forEach((ox, i) => {
+        const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.92, 8), pinMat);
+        pin.position.set(mq2X + ox, 0.71, mq2Z - 1.05);
+        mq2Group.add(pin);
+        if (i === 3) {
+          // AO pin visibly capped as N/C (Not Connected!)
+          const ncCap = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.36, 0.28), new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.45 }));
+          ncCap.position.set(mq2X + ox, 0.56, mq2Z - 1.05);
+          mq2Group.add(ncCap);
+        }
+      });
+      // Blue/dark PCB (~32x20 mm footprint)
+      const mq2Pcb = new THREE.Mesh(
+        new THREE.BoxGeometry(3.2, 0.22, 2.2),
+        new THREE.MeshStandardMaterial({ color: 0x0f4c81, roughness: 0.42, metalness: 0.12 })
       );
-      shockWaveDisc.rotation.x = -Math.PI / 2;
-      shockWaveDisc.position.set(-7.5, 0.42, -2.95);
-      piezoDiscGroup.add(shockWaveDisc);
-      registerPart("piezo", piezoDiscGroup);
+      mq2Pcb.position.set(mq2X, 1.18, mq2Z);
+      mq2Pcb.castShadow = true;
+      mq2Pcb.receiveShadow = true;
+      mq2Group.add(mq2Pcb);
+      // Black header shroud along rear pins
+      const mq2Shroud = new THREE.Mesh(new THREE.BoxGeometry(2.75, 0.24, 0.38), new THREE.MeshStandardMaterial({ color: 0x111827 }));
+      mq2Shroud.position.set(mq2X, 1.02, mq2Z - 1.02);
+      mq2Group.add(mq2Shroud);
+      // Blue trimmer potentiometer on back side
+      const mq2Pot = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.58, 0.72), new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.35 }));
+      mq2Pot.position.set(mq2X - 0.95, 1.56, mq2Z - 0.52);
+      mq2Group.add(mq2Pot);
+      const potScrew = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.1, 12), new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.85 }));
+      potScrew.position.set(mq2X - 0.95, 1.87, mq2Z - 0.52);
+      mq2Group.add(potScrew);
+      // LM393 comparator IC
+      const lm393 = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.16, 0.52), new THREE.MeshStandardMaterial({ color: 0x18181b }));
+      lm393.position.set(mq2X + 0.92, 1.36, mq2Z - 0.52);
+      mq2Group.add(lm393);
+      // Metallic cross-hatch mesh texture for cylindrical SnO2 dome
+      const mCan = document.createElement("canvas");
+      mCan.width = 128; mCan.height = 128;
+      const mCtx = mCan.getContext("2d");
+      mCtx.fillStyle = "#94a3b8"; mCtx.fillRect(0, 0, 128, 128);
+      mCtx.strokeStyle = "#334155"; mCtx.lineWidth = 3;
+      for (let i = -128; i < 256; i += 12) {
+        mCtx.beginPath(); mCtx.moveTo(i, 0); mCtx.lineTo(i + 128, 128); mCtx.stroke();
+        mCtx.beginPath(); mCtx.moveTo(i + 128, 0); mCtx.lineTo(i, 128); mCtx.stroke();
+      }
+      const meshTex = new THREE.CanvasTexture(mCan);
+      meshTex.wrapS = THREE.RepeatWrapping; meshTex.wrapT = THREE.RepeatWrapping;
+      meshTex.repeat.set(2, 1);
+      // SnO2 metallic sensing cap (with subtle warm heater emissive tint)
+      const domeRim = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.86, 0.88, 0.22, 24),
+        new THREE.MeshStandardMaterial({ color: 0x1f2937, metalness: 0.5, roughness: 0.45 })
+      );
+      domeRim.position.set(mq2X, 1.38, mq2Z + 0.34);
+      mq2Group.add(domeRim);
+      const domeMesh = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.82, 0.85, 0.98, 24),
+        new THREE.MeshStandardMaterial({ map: meshTex, metalness: 0.82, roughness: 0.32, emissive: 0x451a03, emissiveIntensity: 0.35 })
+      );
+      domeMesh.position.set(mq2X, 1.96, mq2Z + 0.34);
+      domeMesh.castShadow = true;
+      mq2Group.add(domeMesh);
+      const domeCap = new THREE.Mesh(
+        new THREE.SphereGeometry(0.81, 20, 10, 0, Math.PI * 2, 0, Math.PI * 0.42),
+        new THREE.MeshStandardMaterial({ map: meshTex, metalness: 0.82, roughness: 0.3, emissive: 0x451a03, emissiveIntensity: 0.28 })
+      );
+      domeCap.position.set(mq2X, 2.38, mq2Z + 0.34);
+      mq2Group.add(domeCap);
+      // Two tiny onboard LEDs: PWR (green, always ON) & DO Trigger (red/amber when smoke active)
+      const mq2PwrLed = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 10), new THREE.MeshBasicMaterial({ color: 0x22c55e }));
+      mq2PwrLed.position.set(mq2X - 1.18, 1.34, mq2Z + 0.68);
+      mq2Group.add(mq2PwrLed);
+      mq2DoLedMat = new THREE.MeshBasicMaterial({ color: 0x331414 });
+      const mq2DoLed = new THREE.Mesh(new THREE.SphereGeometry(0.12, 10, 10), mq2DoLedMat);
+      mq2DoLed.position.set(mq2X + 1.18, 1.34, mq2Z + 0.68);
+      mq2Group.add(mq2DoLed);
+      // Animated smoke / vapor particle puffs rising above the SnO2 dome
+      mq2SmokeGroup = new THREE.Group();
+      mq2SmokeParticles = [];
+      const puffGeo = new THREE.SphereGeometry(0.36, 10, 10);
+      for (let i = 0; i < 16; i++) {
+        const puffMat = new THREE.MeshBasicMaterial({ color: i % 3 === 0 ? 0xe2e8f0 : 0x94a3b8, transparent: true, opacity: 0, depthWrite: false });
+        const puff = new THREE.Mesh(puffGeo, puffMat);
+        puff.position.set(mq2X, 2.9, mq2Z + 0.34);
+        mq2SmokeGroup.add(puff);
+        mq2SmokeParticles.push({
+          mesh: puff,
+          phase: i / 16,
+          driftX: (Math.sin(i * 2.3) * 1.15),
+          driftZ: (Math.cos(i * 1.7) * 1.05),
+          speed: 0.35 + (i % 4) * 0.08
+        });
+      }
+      scene.add(mq2SmokeGroup);
+      registerPart("mq2", mq2Group);
 
-      // 8B. SW-420 Vibration Module (with its own shockwave ring!)
+      // 8B. Optional SW-420 Vibration Module (reassigned to free pin D8, never D3!)
       sw420Group = new THREE.Group();
       const swBoard = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.24, 1.4), new THREE.MeshStandardMaterial({ color: 0x1d4ed8 }));
       swBoard.position.set(-7.5, 0.38, -3.2);
@@ -2907,15 +3528,12 @@ void loop() {
       sw420Group.add(swPot);
       shockWaveSw = new THREE.Mesh(
         new THREE.RingGeometry(1.4, 1.8, 32),
-        new THREE.MeshBasicMaterial({ color: 0xa78bfa, side: THREE.DoubleSide, transparent: true, opacity: 0, depthWrite: false })
+        new THREE.MeshBasicMaterial({ color: 0x84cc16, side: THREE.DoubleSide, transparent: true, opacity: 0, depthWrite: false })
       );
       shockWaveSw.rotation.x = -Math.PI / 2;
       shockWaveSw.position.set(-7.5, 0.42, -3.2);
       sw420Group.add(shockWaveSw);
-      sw420Group.userData.partKey = "piezo";
-      sw420Group.traverse(c => { c.userData.partKey = "piezo"; });
-      clickableGroups.push(sw420Group);
-      scene.add(sw420Group);
+      registerPart("sw420", sw420Group);
 
       // 9. SG90 Servo Motor & Crossing Barrier Arm
       const servoGrp = new THREE.Group();
@@ -3000,13 +3618,20 @@ void loop() {
 
       // 12. Color-coded Hookup Wires
       const wires = new THREE.Group();
-      wires.add(makeWire([[-13, 1.1, -5.6], [-8, 0.45, -11], [9.5, 2.4, -11.5]], 0xfacc15));
-      wires.add(makeWire([[-2.3, 1.1, -4.2], [2, 0.45, -8.5], [10.4, 2.4, -11.5]], 0xf97316));
-      wires.add(makeWire([[-3.1, 0.65, 5.2], [2, 0.35, 8.2], [9.8, 0.35, 2], [11.5, 2.4, -11.5]], 0x38bdf8));
-      wires.add(makeWire([[-7.5, 0.55, 2.8], [0, 0.35, 6.5], [11.2, 2.4, -7.4]], 0xa855f7));
-      wires.add(makeWire([[13.5, 0.9, 10.0], [13.5, 0.38, 2], [12.4, 2.4, -7.4]], 0x22c55e));
-      wires.add(makeWire([[7.6, 0.45, -3.8], [16.5, 1.9, -6.8]], 0xef4444));
+      wires.add(makeWire([[-13, 1.1, -5.6], [-8, 0.45, -11], [9.5, 2.4, -11.5]], 0xfacc15)); // IR -> D2
+      wires.add(makeWire([[-2.3, 1.1, -4.2], [2, 0.45, -8.5], [10.4, 2.4, -11.5]], 0xf97316)); // Servo -> D6
+      wires.add(makeWire([[-3.1, 0.65, 5.2], [2, 0.35, 8.2], [9.8, 0.35, 2], [11.5, 2.4, -11.5]], 0x38bdf8)); // HC-SR04 -> D9/D10
+      wires.add(makeWire([[-7.5, 0.55, 2.8], [0, 0.35, 6.5], [11.2, 2.4, -7.4]], 0xa855f7)); // LM35 -> A0
+      wires.add(makeWire([[13.5, 0.9, 10.0], [13.5, 0.38, 2], [12.4, 2.4, -7.4]], 0x22c55e)); // LCD -> A4/A5
+      wires.add(makeWire([[7.6, 0.45, -3.8], [16.5, 1.9, -6.8]], 0xef4444)); // LEDs -> 220 Ohm
+      // MQ-2 Wires (AO intentionally left disconnected / red N/C cap!)
+      wires.add(makeWire([[16.55, 0.85, 3.95], [16.2, 0.45, -1.8], [15.4, 1.95, -5.8]], 0xef4444)); // MQ-2 VCC -> 5V Bus
+      wires.add(makeWire([[17.25, 0.85, 3.95], [17.0, 0.45, -1.9], [16.2, 1.95, -5.8]], 0x1e293b)); // MQ-2 GND -> GND Bus
+      wires.add(makeWire([[17.95, 0.85, 3.95], [18.8, 0.55, -2.5], [12.0, 2.4, -11.5]], 0x06b6d4)); // MQ-2 DO -> D3 (Cyan)
       scene.add(wires);
+
+      // Optional SW-420 wire to D8 (attached to sw420Group so it toggles cleanly)
+      sw420Group.add(makeWire([[-6.2, 0.48, -3.2], [-3.0, 0.42, -9.8], [11.0, 2.4, -11.5]], 0x84cc16));
 
       // 13. Toy Train (wheels rest EXACTLY on rail top y = 0.79, gauge z = ±1.6)
       trainGroup = new THREE.Group();
@@ -3230,16 +3855,13 @@ void loop() {
 
     function updateSensorVisibility() {
       if (!threeReady || !lm35Group) return;
-      lm35Group.visible = appState.mode !== "piezo";
-      piezoDiscGroup.visible = (appState.mode !== "thermal") && (appState.piezoType === "disc");
-      sw420Group.visible = (appState.mode !== "thermal") && (appState.piezoType === "sw420");
-      if (appState.activeInspPart) {
-        if ((appState.activeInspPart === "lm35" && !lm35Group.visible) ||
-            (appState.activeInspPart === "piezo" && appState.mode === "thermal")) {
-          closeInspector();
-        } else {
-          highlightParts([appState.activeInspPart]);
-        }
+      lm35Group.visible = true;
+      mq2Group.visible = true;
+      sw420Group.visible = (appState.mode === "sw420");
+      if (appState.activeInspPart === "sw420" && !sw420Group.visible) {
+        closeInspector();
+      } else if (appState.activeInspPart) {
+        highlightParts([appState.activeInspPart]);
       }
     }
 
@@ -3287,11 +3909,11 @@ void loop() {
 
     document.getElementById("insp-close").addEventListener("click", closeInspector);
 
-    // ===== HiDPI OSCILLOSCOPE =====
+    // ===== HiDPI OSCILLOSCOPE (Smoke Digital Trace + Temp + Distance) =====
     const scopeCtx = domRefs.scopeCanvas.getContext("2d");
     const scopeLen = 110;
-    const scopeTemp = new Array(scopeLen).fill(28.5);
-    const scopePiezo = new Array(scopeLen).fill(0);
+    const scopeTemp = new Array(scopeLen).fill(appState.railTempC);
+    const scopeSmoke = new Array(scopeLen).fill(appState.simSmoke ? 1 : 0);
     const scopeDist = new Array(scopeLen).fill(100);
     let lastScopePush = 0;
 
@@ -3312,7 +3934,7 @@ void loop() {
       if (now - lastScopePush > 80) {
         lastScopePush = now;
         scopeTemp.push(appState.railTempC); scopeTemp.shift();
-        scopePiezo.push(appState.piezoVoltage); scopePiezo.shift();
+        scopeSmoke.push(appState.smokeActive ? 1 : 0); scopeSmoke.shift();
         scopeDist.push(Math.min(100, appState.roadDistCm)); scopeDist.shift();
       }
       const rect = domRefs.scopeCanvas.getBoundingClientRect();
@@ -3322,7 +3944,7 @@ void loop() {
       scopeCtx.fillStyle = "#070b12";
       scopeCtx.fillRect(0, 0, w, h);
 
-      // Subtle grid lines
+      // Grid lines
       scopeCtx.strokeStyle = "#162235";
       scopeCtx.lineWidth = 1;
       for (let i = 1; i < 4; i++) {
@@ -3330,17 +3952,11 @@ void loop() {
         scopeCtx.beginPath(); scopeCtx.moveTo(0, y); scopeCtx.lineTo(w, y); scopeCtx.stroke();
       }
 
-      // Threshold line (40°C for thermal/hybrid, 0.88V for piezo)
+      // 40°C Overheat threshold dashed line
       scopeCtx.setLineDash([4, 4]);
-      if (appState.mode === "piezo") {
-        const ty = h - (0.88 / 5.2) * (h - 10) - 5;
-        scopeCtx.strokeStyle = "rgba(167, 139, 250, 0.55)";
-        scopeCtx.beginPath(); scopeCtx.moveTo(0, ty); scopeCtx.lineTo(w, ty); scopeCtx.stroke();
-      } else {
-        const ty = h - ((40 - 15) / 45) * (h - 10) - 5;
-        scopeCtx.strokeStyle = "rgba(239, 68, 68, 0.5)";
-        scopeCtx.beginPath(); scopeCtx.moveTo(0, ty); scopeCtx.lineTo(w, ty); scopeCtx.stroke();
-      }
+      const ty = h - ((40 - 15) / 45) * (h - 10) - 5;
+      scopeCtx.strokeStyle = "rgba(239, 68, 68, 0.45)";
+      scopeCtx.beginPath(); scopeCtx.moveTo(0, ty); scopeCtx.lineTo(w, ty); scopeCtx.stroke();
       scopeCtx.setLineDash([]);
 
       // Distance line (Blue)
@@ -3354,75 +3970,237 @@ void loop() {
       });
       scopeCtx.stroke();
 
-      // Temperature line (Amber) in thermal & hybrid
-      if (appState.mode !== "piezo") {
-        scopeCtx.strokeStyle = "#fcd34d";
-        scopeCtx.lineWidth = 2;
-        scopeCtx.beginPath();
-        scopeTemp.forEach((v, i) => {
-          const x = (i / (scopeLen - 1)) * w;
-          const y = h - ((Math.max(15, Math.min(60, v)) - 15) / 45) * (h - 10) - 5;
-          if (i === 0) scopeCtx.moveTo(x, y); else scopeCtx.lineTo(x, y);
-        });
-        scopeCtx.stroke();
-      }
+      // Temperature line (Amber)
+      scopeCtx.strokeStyle = "#fcd34d";
+      scopeCtx.lineWidth = 2;
+      scopeCtx.beginPath();
+      scopeTemp.forEach((v, i) => {
+        const x = (i / (scopeLen - 1)) * w;
+        const y = h - ((Math.max(15, Math.min(60, v)) - 15) / 45) * (h - 10) - 5;
+        if (i === 0) scopeCtx.moveTo(x, y); else scopeCtx.lineTo(x, y);
+      });
+      scopeCtx.stroke();
 
-      // Piezo line (Violet) in piezo & hybrid
-      if (appState.mode !== "thermal") {
-        scopeCtx.strokeStyle = "#c4b5fd";
-        scopeCtx.lineWidth = 2;
-        scopeCtx.beginPath();
-        scopePiezo.forEach((v, i) => {
-          const x = (i / (scopeLen - 1)) * w;
-          const y = h - (Math.min(5.2, v) / 5.2) * (h - 10) - 5;
-          if (i === 0) scopeCtx.moveTo(x, y); else scopeCtx.lineTo(x, y);
-        });
-        scopeCtx.stroke();
+      // MQ-2 Smoke digital step trace (Coral Red: HIGH near top when triggered)
+      scopeCtx.strokeStyle = "#f87171";
+      scopeCtx.lineWidth = 1.8;
+      scopeCtx.beginPath();
+      scopeSmoke.forEach((v, i) => {
+        const x = (i / (scopeLen - 1)) * w;
+        const y = v ? 10 : (h - 6);
+        if (i === 0) scopeCtx.moveTo(x, y);
+        else {
+          const prevY = scopeSmoke[i - 1] ? 10 : (h - 6);
+          if (prevY !== y) scopeCtx.lineTo(x, prevY);
+          scopeCtx.lineTo(x, y);
+        }
+      });
+      scopeCtx.stroke();
+    }
+
+    // ===== SERIAL MONITOR SIMULATOR =====
+    const serialLines = [];
+    function appendSerial(line) {
+      const ts = new Date().toTimeString().slice(0, 8);
+      serialLines.push(`[${ts}] ${line}`);
+      if (serialLines.length > 40) serialLines.shift();
+      domRefs.serialLog.textContent = serialLines.join("\n");
+      domRefs.serialLog.scrollTop = domRefs.serialLog.scrollHeight;
+    }
+
+    function printSerialStatus() {
+      const dStr = appState.roadDistCm > 99 ? ">99cm" : (appState.roadDistCm.toFixed(1) + "cm");
+      const heatTag = appState.simHeat ? "[SIM]" : "";
+      const smokeTag = appState.simSmoke ? "[SIM]" : "";
+      const trainTag = appState.simTrain ? "[SIM]" : "";
+      const mq2Level = appState.smokeActive ? "LOW" : "HIGH";
+      const irLevel = (appState.irTriggered || appState.simTrain) ? "LOW" : "HIGH";
+      appendSerial(`State: ${appState.systemState} | T:${appState.railTempC.toFixed(1)}C${heatTag} | D:${dStr} | MQ2:${mq2Level}${smokeTag} | IR:${irLevel}${trainTag} | Gate:${Math.round(appState.servoAngle)}deg`);
+    }
+
+    function syncImmediateState() {
+      appState.smokeActive = appState.simSmoke;
+      const heatActive = appState.overheatActive || appState.simHeat || appState.railTempC >= 40.0;
+      const trainActive = appState.irTriggered || appState.simTrain || (appState.gateHoldRemainingMs > 0);
+      const distCm = appState.carStuck ? 6.4 : 999.0;
+      if (appState.smokeActive) appState.systemState = "SMOKE_ALERT";
+      else if (heatActive) appState.systemState = "OVERHEAT";
+      else if (trainActive && distCm < 15.0) appState.systemState = "CAR_STUCK";
+      else if (trainActive) appState.systemState = "TRAIN_COMING";
+      else appState.systemState = "IDLE";
+    }
+
+    function handleSerialCommand(rawCmd) {
+      const cmd = (rawCmd || "").trim().charAt(0);
+      if (!cmd) return;
+      if (cmd === "f" || cmd === "F") {
+        toggleSmokeSim();
+        syncImmediateState();
+        appendSerial(`[SIM] Smoke/Fire = ${appState.simSmoke ? "ON" : "OFF"}`);
+        printSerialStatus();
+      } else if (cmd === "t" || cmd === "T") {
+        appState.simTrain = !appState.simTrain;
+        if (appState.simTrain) {
+          appState.trainX = -24;
+          appState.trainActiveRun = true;
+          appState.lastTrainSeenMs = performance.now();
+        } else {
+          appState.trainActiveRun = false;
+          appState.lastTrainSeenMs = -99999;
+          appState.gateHoldRemainingMs = 0;
+        }
+        syncImmediateState();
+        appendSerial(`[SIM] Train = ${appState.simTrain ? "ON" : "OFF"}`);
+        serializeStateToHash();
+        printSerialStatus();
+      } else if (cmd === "h" || cmd === "H") {
+        appState.simHeat = !appState.simHeat;
+        if (appState.simHeat) {
+          appState.railTempC = 44.0;
+          appState.overheatActive = true;
+          domRefs.tempSlider.value = "44.0";
+          domRefs.lblTempSlider.textContent = "44.0°C";
+        } else {
+          appState.railTempC = 28.5;
+          appState.overheatActive = false;
+          domRefs.tempSlider.value = "28.5";
+          domRefs.lblTempSlider.textContent = "28.5°C";
+        }
+        syncImmediateState();
+        appendSerial(`[SIM] Overheat = ${appState.simHeat ? "ON" : "OFF"}`);
+        serializeStateToHash();
+        printSerialStatus();
+      } else if (cmd === "s" || cmd === "S") {
+        syncImmediateState();
+        printSerialStatus();
+      } else if (cmd === "r" || cmd === "R") {
+        resetAllSim();
+        syncImmediateState();
+        appendSerial("[SIM] Reset complete (simSmoke=false).");
+        printSerialStatus();
+      } else {
+        appendSerial(`Unknown cmd '${cmd}'. Use: s, t, h, f, r`);
       }
     }
 
-    // ===== UI EVENT WIRING =====
+    domRefs.serialForm.addEventListener("submit", e => {
+      e.preventDefault();
+      handleSerialCommand(domRefs.serialInput.value);
+      domRefs.serialInput.value = "";
+    });
+    document.querySelectorAll(".serial-chip").forEach(ch => {
+      ch.addEventListener("click", () => handleSerialCommand(ch.dataset.scmd));
+    });
+
+    // ===== UI SYNC HELPERS =====
+    function syncSmokeBtnUI() {
+      domRefs.btnSmoke.textContent = appState.simSmoke
+        ? "SMOKE / FIRE (MQ-2): ACTIVE! [F]"
+        : "Smoke / Fire (MQ-2): OFF [F]";
+      domRefs.btnSmoke.classList.toggle("active", appState.simSmoke);
+      domRefs.btnSmoke.setAttribute("aria-pressed", String(appState.simSmoke));
+    }
+
+    function syncCarBtnUI() {
+      domRefs.btnCar.textContent = appState.carStuck ? "Car on Track: STUCK!" : "Car on Track: OFF";
+      domRefs.btnCar.classList.toggle("danger", appState.carStuck);
+      domRefs.btnCar.classList.toggle("amber", !appState.carStuck);
+      domRefs.btnCar.setAttribute("aria-pressed", String(appState.carStuck));
+    }
+
+    function toggleSmokeSim() {
+      appState.simSmoke = !appState.simSmoke;
+      syncSmokeBtnUI();
+      serializeStateToHash();
+      showToast(appState.simSmoke
+        ? "MQ-2 SMOKE ALERT active — crossing locked!"
+        : "MQ-2 smoke cleared — returning to priority tree.");
+    }
+
+    function resetAllSim() {
+      appState.trainActiveRun = false;
+      appState.simTrain = false;
+      appState.trainLoop = false;
+      appState.trainX = -24;
+      appState.lastTrainSeenMs = -99999;
+      appState.carStuck = false;
+      appState.railTempC = 28.5;
+      appState.simHeat = false;
+      appState.overheatActive = false;
+      appState.simSmoke = false;
+      appState.smokeCandidateActive = false;
+      appState.smokeActive = false;
+      appState.sw420ShockActive = false;
+      domRefs.tempSlider.value = "28.5";
+      domRefs.lblTempSlider.textContent = "28.5°C";
+      domRefs.btnLoop.textContent = "Loop: OFF";
+      domRefs.btnLoop.classList.remove("active");
+      domRefs.btnLoop.setAttribute("aria-pressed", "false");
+      syncCarBtnUI();
+      syncSmokeBtnUI();
+      serializeStateToHash();
+      showToast("Simulation reset to IDLE.");
+    }
+
+    function syncPriorityTree(trainActive, heatActive) {
+      const activeMap = {
+        SMOKE_ALERT: appState.smokeActive,
+        OVERHEAT: heatActive,
+        CAR_STUCK: trainActive && appState.roadDistCm < 15.0,
+        TRAIN_COMING: trainActive,
+        IDLE: !appState.smokeActive && !heatActive && !trainActive
+      };
+      const key = `${appState.systemState}|${appState.smokeActive ? 1 : 0}|${heatActive ? 1 : 0}|${activeMap.CAR_STUCK ? 1 : 0}|${trainActive ? 1 : 0}`;
+      if (key === uiCache.prioKey) return;
+      uiCache.prioKey = key;
+
+      const sevMap = {
+        SMOKE_ALERT: "sev-smoke",
+        OVERHEAT: "sev-danger",
+        CAR_STUCK: "sev-danger",
+        TRAIN_COMING: "sev-warn",
+        IDLE: "sev-safe"
+      };
+      domRefs.prioRows.forEach(row => {
+        const st = row.dataset.pstate;
+        row.classList.remove("active", "overridden", "sev-smoke", "sev-danger", "sev-warn", "sev-safe");
+        const badge = row.querySelector(".prio-badge");
+        if (st === appState.systemState) {
+          row.classList.add("active", sevMap[st] || "sev-safe");
+          badge.textContent = "Active";
+        } else if (activeMap[st] && st !== "IDLE") {
+          row.classList.add("overridden");
+          badge.textContent = "Overridden";
+        } else {
+          badge.textContent = "Standby";
+        }
+      });
+    }
+
     function syncModeUI() {
       document.querySelectorAll("#mode-selector .seg-btn").forEach(b => {
         const active = b.dataset.mode === appState.mode;
         b.classList.toggle("active", active);
         b.setAttribute("aria-pressed", String(active));
       });
-      document.querySelectorAll("#piezo-type-selector .seg-btn").forEach(b => {
-        const active = b.dataset.ptype === appState.piezoType;
-        b.classList.toggle("active", active);
-        b.setAttribute("aria-pressed", String(active));
-      });
-      document.getElementById("piezo-hw-wrap").style.display = appState.mode === "thermal" ? "none" : "block";
-      document.getElementById("ctrl-thermal-box").style.display = appState.mode === "piezo" ? "none" : "block";
-      document.getElementById("ctrl-piezo-box").style.display = appState.mode === "thermal" ? "none" : "block";
-      domRefs.mThirdLbl.textContent = appState.mode === "piezo" ? "Piezo Peak" : "LM35 Temp";
-      domRefs.lcdModeBadge.textContent = appState.mode === "piezo" ? "5V REF" : "1.1V AREF";
-      domRefs.scopeLegend.innerHTML = appState.mode === "thermal"
-        ? '<span style="color:#fcd34d;">● Temp</span><span style="color:#38bdf8;">● Dist</span>'
-        : appState.mode === "piezo"
-          ? '<span style="color:#c4b5fd;">● Piezo V</span><span style="color:#38bdf8;">● Dist</span>'
-          : '<span style="color:#fcd34d;">● Temp</span><span style="color:#c4b5fd;">● Piezo</span><span style="color:#38bdf8;">● Dist</span>';
-
-      if (appState.mode === "piezo") appState.overheatActive = false;
-      if (appState.mode === "thermal") { appState.piezoShockActive = false; appState.piezoVoltage = 0; }
+      document.getElementById("ctrl-sw420-box").style.display = appState.mode === "sw420" ? "block" : "none";
+      domRefs.mThirdLbl.textContent = "LM35 Temp";
+      domRefs.lcdModeBadge.textContent = "1.1V AREF";
+      if (appState.mode !== "sw420") appState.sw420ShockActive = false;
       uiCache.third = "";
       updateSensorVisibility();
       renderPinout();
       renderQuickPartChips();
       renderCodeTab();
+      serializeStateToHash();
     }
 
+    // ===== UI EVENT WIRING =====
     document.querySelectorAll("#mode-selector .seg-btn").forEach(b => b.addEventListener("click", () => {
       appState.mode = b.dataset.mode;
       syncModeUI();
     }));
-    document.querySelectorAll("#piezo-type-selector .seg-btn").forEach(b => b.addEventListener("click", () => {
-      appState.piezoType = b.dataset.ptype;
-      syncModeUI();
-    }));
 
-    // Accessible Tabs with Arrow Key support
     const tabBtns = Array.from(document.querySelectorAll(".tab-btn"));
     function activateTab(btn) {
       tabBtns.forEach(b => {
@@ -3461,11 +4239,20 @@ void loop() {
       this.setAttribute("aria-pressed", String(appState.showLabels));
     });
 
-    // Global Escape closes inspector or mobile drawer
+    // Global keyboard shortcuts: Escape (close), F (toggle MQ-2 smoke), R (reset outside inputs)
     document.addEventListener("keydown", e => {
+      const tag = (e.target && e.target.tagName) ? e.target.tagName.toUpperCase() : "";
+      const isTyping = tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
       if (e.key === "Escape") {
         if (appState.activeInspPart) closeInspector();
         else if (drawerOpen && isSmallViewport()) setDrawerOpen(false);
+        return;
+      }
+      if (isTyping || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.key === "f" || e.key === "F") {
+        e.preventDefault();
+        toggleSmokeSim();
+        appendSerial(`[SIM] Smoke/Fire = ${appState.simSmoke ? "ON" : "OFF"} (key F)`);
       }
     });
 
@@ -3480,10 +4267,17 @@ void loop() {
       this.setAttribute("aria-pressed", String(appState.audioOn));
     });
 
+    domRefs.btnSmoke.addEventListener("click", () => {
+      toggleSmokeSim();
+      appendSerial(`[SIM] Smoke/Fire = ${appState.simSmoke ? "ON" : "OFF"}`);
+    });
+
     document.getElementById("btn-train-run").addEventListener("click", () => {
       appState.trainX = -24;
       appState.trainActiveRun = true;
+      appState.lastTrainSeenMs = performance.now();
       showToast("Train dispatched along steel track!");
+      appendSerial("[SIM] Train dispatched along track.");
       if (isPortraitPhone() && sheetExpanded) { sheetExpanded = false; syncDrawerUI(); }
     });
 
@@ -3498,60 +4292,49 @@ void loop() {
       }
     });
 
-    domRefs.btnCar.addEventListener("click", function() {
+    domRefs.btnCar.addEventListener("click", () => {
       appState.carStuck = !appState.carStuck;
-      this.textContent = appState.carStuck ? "Car on Track: STUCK!" : "Car on Track: OFF";
-      this.classList.toggle("danger", appState.carStuck);
-      this.classList.toggle("amber", !appState.carStuck);
-      this.setAttribute("aria-pressed", String(appState.carStuck));
+      syncCarBtnUI();
+      serializeStateToHash();
+      appendSerial(`[SIM] Car on track = ${appState.carStuck ? "STUCK" : "CLEAR"}`);
     });
 
     domRefs.tempSlider.addEventListener("input", () => {
       appState.railTempC = parseFloat(domRefs.tempSlider.value);
+      appState.simHeat = appState.railTempC >= 40.0;
       domRefs.lblTempSlider.textContent = appState.railTempC.toFixed(1) + "°C";
+      serializeStateToHash();
     });
     document.getElementById("btn-warm-spoon").addEventListener("click", () => {
       appState.railTempC = 44.0;
+      appState.simHeat = true;
       domRefs.tempSlider.value = "44.0";
       domRefs.lblTempSlider.textContent = "44.0°C";
+      serializeStateToHash();
+      appendSerial("[SIM] Warm spoon applied (44.0°C).");
     });
     document.getElementById("btn-cool-rail").addEventListener("click", () => {
       appState.railTempC = 28.0;
+      appState.simHeat = false;
       domRefs.tempSlider.value = "28.0";
       domRefs.lblTempSlider.textContent = "28.0°C";
+      serializeStateToHash();
+      appendSerial("[SIM] Steel rail cooled (28.0°C).");
     });
 
-    document.getElementById("btn-piezo-shock").addEventListener("click", () => {
-      appState.piezoVoltage = 4.6;
-      appState.piezoShockActive = true;
-      appState.piezoShockEndMs = performance.now() + 5000;
-      showToast("Rail impact spike: 4.6V clamped by 5.1V Zener!");
+    document.getElementById("btn-sw420-shock").addEventListener("click", () => {
+      appState.sw420ShockActive = true;
+      appState.sw420ShockEndMs = performance.now() + 5000;
+      showToast("Optional SW-420 (D8) shock pulse triggered!");
+      appendSerial("[SIM] SW-420 (D8) vibration detected.");
     });
-    document.getElementById("btn-piezo-clear").addEventListener("click", () => {
-      appState.piezoShockActive = false;
-      appState.piezoVoltage = 0;
+    document.getElementById("btn-sw420-clear").addEventListener("click", () => {
+      appState.sw420ShockActive = false;
     });
 
     document.getElementById("btn-reset-all").addEventListener("click", () => {
-      appState.trainActiveRun = false;
-      appState.trainLoop = false;
-      appState.trainX = -24;
-      appState.lastTrainSeenMs = -99999;
-      appState.carStuck = false;
-      appState.railTempC = 28.5;
-      domRefs.tempSlider.value = "28.5";
-      domRefs.lblTempSlider.textContent = "28.5°C";
-      appState.overheatActive = false;
-      appState.piezoShockActive = false;
-      appState.piezoVoltage = 0;
-      domRefs.btnLoop.textContent = "Loop: OFF";
-      domRefs.btnLoop.classList.remove("active");
-      domRefs.btnLoop.setAttribute("aria-pressed", "false");
-      domRefs.btnCar.textContent = "Car on Track: OFF";
-      domRefs.btnCar.classList.remove("danger");
-      domRefs.btnCar.classList.add("amber");
-      domRefs.btnCar.setAttribute("aria-pressed", "false");
-      showToast("Simulation reset to IDLE.");
+      resetAllSim();
+      appendSerial("[SIM] Reset button pressed (simSmoke=false).");
     });
 
     // Reliable Clipboard Copy (works on iOS Safari, Android WebView & file://)
@@ -3587,49 +4370,68 @@ void loop() {
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `railway_guard_${appState.mode}.ino`;
+      a.download = `railway_guard_mq2_${appState.mode}.ino`;
       document.body.appendChild(a);
       a.click();
       a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 1500);
-      showToast("Downloaded .ino sketch!");
+      showToast("Downloaded .ino sketch (with MQ-2 on D3)!");
     });
 
-    // Native Share Sheet on Android/iOS with Clipboard fallback
-    document.getElementById("btn-share").addEventListener("click", () => {
-      const url = new URL(window.location.href);
-      url.searchParams.set("mode", appState.mode);
-      url.searchParams.set("sensor", appState.piezoType);
-      const isFile = url.protocol === "file:";
+    // Download Standalone Offline-Ready .html File
+    document.getElementById("btn-dl-html").addEventListener("click", () => {
+      const src = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
+      const blob = new Blob([src], { type: "text/html;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "railway_guard_3d_mq2_standalone.html";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+      showToast("Downloaded standalone HTML simulator!");
+    });
 
+    // Native Share Sheet / URL-Hash Link Sharing (preserves smoke, heat, car, temp, mode)
+    document.getElementById("btn-share").addEventListener("click", () => {
+      serializeStateToHash();
+      const shareUrl = window.location.href;
+      const isFile = window.location.protocol === "file:";
       if (!isFile && navigator.share) {
         navigator.share({
-          title: "Multi-Sensor Railway Crossing & Thermal Track Guard (Shlok Maurya)",
-          text: "Interactive 3D simulator for our Arduino Railway Crossing & Track Guard prototype.",
-          url: url.toString()
+          title: "4-Sensor Railway Crossing & Track Guard 3D (MQ-2 + LM35)",
+          text: "Interactive 3D simulator with IR, Ultrasonic, LM35, and MQ-2 Gas/Smoke sensor.",
+          url: shareUrl
         }).catch(() => {});
         return;
       }
       if (isFile) {
-        showToast("Send this HTML file via WhatsApp/Drive, or host on GitHub Pages!");
+        fallbackCopy(window.location.hash, "State hash copied! Append to your hosted URL.");
         return;
       }
       if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(url.toString())
-          .then(() => showToast("Shareable link copied!"))
-          .catch(() => fallbackCopy(url.toString(), "Shareable link copied!"));
+        navigator.clipboard.writeText(shareUrl)
+          .then(() => showToast("Shareable link (with state hash) copied!"))
+          .catch(() => fallbackCopy(shareUrl, "Shareable link copied!"));
       } else {
-        fallbackCopy(url.toString(), "Shareable link copied!");
+        fallbackCopy(shareUrl, "Shareable link copied!");
       }
     });
 
     // ===== INIT =====
+    domRefs.tempSlider.value = appState.railTempC.toFixed(1);
+    domRefs.lblTempSlider.textContent = appState.railTempC.toFixed(1) + "°C";
+    syncSmokeBtnUI();
+    syncCarBtnUI();
     if (threeReady) build3DScene();
     syncModeUI();
     syncDrawerUI();
     resizeScopeCanvas();
+    appendSerial("Ready. Cmds: s=status, t=train, h=heat, f=fire/smoke, r=reset");
 
     let lastFrame = performance.now();
+    let prevSystemState = "";
     document.addEventListener("visibilitychange", () => {
       if (document.hidden) setSound(false, 1200);
       else lastFrame = performance.now();
@@ -3641,70 +4443,96 @@ void loop() {
       const dt = Math.min(0.05, Math.max(0, (now - lastFrame) / 1000));
       lastFrame = now;
 
-      // 1. Train Physics
+      // 1. MQ-2 Smoke / Gas Sensor (D3, Active LOW, 80 ms debounce)
+      appState.smokeActive = appState.simSmoke;
+
+      // 2. Train Physics & IR (D2) + 4.5s GATE_HOLD_MS
       if (appState.trainActiveRun) {
         appState.trainX += dt * 7.8;
         if (appState.trainX > 28) {
-          if (appState.trainLoop) appState.trainX = -24;
+          if (appState.trainLoop || appState.simTrain) appState.trainX = -24;
           else { appState.trainActiveRun = false; appState.trainX = -24; }
         }
       }
       appState.irTriggered = appState.trainActiveRun && (appState.trainX + 3 >= -13.5) && (appState.trainX - 9 <= -12.5);
-      if (appState.irTriggered) appState.lastTrainSeenMs = now;
+      if (appState.irTriggered || appState.simTrain) appState.lastTrainSeenMs = now;
       const elapsedSinceIR = now - appState.lastTrainSeenMs;
-      const trainActive = appState.irTriggered || (elapsedSinceIR >= 0 && elapsedSinceIR < 4500);
-      appState.gateHoldRemainingMs = appState.irTriggered ? 4500 : (trainActive ? Math.max(0, 4500 - elapsedSinceIR) : 0);
+      const trainActive = appState.irTriggered || appState.simTrain || (elapsedSinceIR >= 0 && elapsedSinceIR < 4500);
+      appState.gateHoldRemainingMs = (appState.irTriggered || appState.simTrain)
+        ? 4500
+        : (trainActive ? Math.max(0, 4500 - elapsedSinceIR) : 0);
 
-      // 2. Car position & HC-SR04 Ultrasonic
+      // 3. Car position & HC-SR04 Ultrasonic
       const targetCarZ = appState.carStuck ? 1.8 : 10.6;
       if (threeReady && carGroup) {
         carGroup.position.z += (targetCarZ - carGroup.position.z) * Math.min(1, dt * 7);
       }
       appState.roadDistCm = appState.carStuck ? (6.4 + Math.sin(now * 0.004) * 0.2) : 999.0;
 
-      // 3. Thermal Hysteresis (40°C ON / 38°C OFF)
-      if (appState.mode !== "piezo") {
-        if (appState.railTempC >= 40.0) appState.overheatActive = true;
-        else if (appState.railTempC <= 38.0) appState.overheatActive = false;
-      } else {
-        appState.overheatActive = false;
+      // 4. Thermal Hysteresis (40°C ON / 38°C OFF)
+      if (appState.railTempC >= 40.0) appState.overheatActive = true;
+      else if (appState.railTempC <= 38.0) appState.overheatActive = false;
+      const heatActive = appState.overheatActive || appState.simHeat;
+
+      // Optional SW-420 vibration pulse (D8)
+      if (appState.sw420ShockActive && now > appState.sw420ShockEndMs) appState.sw420ShockActive = false;
+      const swTxt = appState.sw420ShockActive ? "SHOCK!" : "IDLE";
+      if (swTxt !== uiCache.sw420Txt) {
+        uiCache.sw420Txt = swTxt;
+        domRefs.lblSw420Val.textContent = swTxt;
       }
 
-      // 4. Piezo decay & latch
-      if (appState.mode !== "thermal") {
-        appState.piezoVoltage = Math.max(0, appState.piezoVoltage - dt * 2.2);
-        if (appState.piezoShockActive && now > appState.piezoShockEndMs) appState.piezoShockActive = false;
-        const pTxt = appState.piezoVoltage.toFixed(2) + " V";
-        if (pTxt !== uiCache.piezoTxt) {
-          uiCache.piezoTxt = pTxt;
-          domRefs.lblPiezoVal.textContent = pTxt;
-        }
-      }
-
-      // 5. Priority Tree
+      // 5. EXACT 5-STATE SAFETY PRIORITY TREE
       let l0 = "", l1 = "", alarmMode = 0, alarmFreq = 1200, pillCls = "", pillText = "";
-      if (appState.overheatActive) {
-        appState.systemState = "OVERHEAT"; appState.targetAngle = 90; alarmMode = 2; alarmFreq = 2000;
-        l0 = "ALERT:RAIL HEAT!"; l1 = `Temp: ${appState.railTempC.toFixed(1)} C`;
-        pillCls = "danger"; pillText = "STATE 1: TRACK OVERHEAT LOCK (≥40°C)";
-      } else if (appState.piezoShockActive) {
-        appState.systemState = "SHOCK"; appState.targetAngle = 90; alarmMode = 2; alarmFreq = 2200;
-        l0 = "ALERT:RAIL SHOCK"; l1 = "TRACK VIBRATION!";
-        pillCls = "danger"; pillText = "STATE 1B: PIEZO RAIL SHOCK DETECTED";
+      if (appState.smokeActive) {
+        appState.systemState = "SMOKE_ALERT";
+        appState.targetAngle = 90;
+        alarmMode = 2;
+        alarmFreq = 2200;
+        l0 = "ALERT:FIRE/SMOKE";
+        l1 = "CROSSING LOCKED!";
+        pillCls = "danger";
+        pillText = "STATE 1: FIRE / SMOKE LOCK (MQ-2 D3)";
+      } else if (heatActive) {
+        appState.systemState = "OVERHEAT";
+        appState.targetAngle = 90;
+        alarmMode = 2;
+        alarmFreq = 2000;
+        l0 = "ALERT:RAIL HEAT!";
+        l1 = `Temp: ${appState.railTempC.toFixed(1)} C`;
+        pillCls = "danger";
+        pillText = "STATE 2: TRACK OVERHEAT LOCK (≥40°C)";
       } else if (trainActive && appState.roadDistCm < 15.0) {
-        appState.systemState = "CAR_STUCK"; appState.targetAngle = 90; alarmMode = 2; alarmFreq = 2500;
-        l0 = "DANGER:CAR STUCK"; l1 = `Dist:${Math.round(appState.roadDistCm).toString().padStart(2, " ")}cm ALERT!`;
-        pillCls = "danger"; pillText = "STATE 2: DANGER — CAR STUCK ON TRACKS!";
+        appState.systemState = "CAR_STUCK";
+        appState.targetAngle = 90;
+        alarmMode = 2;
+        alarmFreq = 2500;
+        l0 = "DANGER:CAR STUCK";
+        l1 = appState.roadDistCm > 99 ? ">99cm ALERT" : `Dist:${Math.round(appState.roadDistCm).toString().padStart(2, " ")}cm ALERT!`;
+        pillCls = "danger";
+        pillText = "STATE 3: DANGER — CAR STUCK ON TRACKS!";
       } else if (trainActive) {
-        appState.systemState = "TRAIN_COMING"; appState.targetAngle = 90; alarmMode = 1; alarmFreq = 1200;
-        l0 = "GATE: CLOSED"; l1 = "TRAIN COMING!";
-        pillCls = "warn"; pillText = "STATE 3: TRAIN APPROACHING — GATE CLOSED";
+        appState.systemState = "TRAIN_COMING";
+        appState.targetAngle = 90;
+        alarmMode = 1;
+        alarmFreq = 1200;
+        l0 = "GATE: CLOSED";
+        l1 = "TRAIN COMING!";
+        pillCls = "warn";
+        pillText = "STATE 4: TRAIN APPROACHING — GATE CLOSED";
       } else {
-        appState.systemState = "IDLE"; appState.targetAngle = 0; alarmMode = 0;
+        appState.systemState = "IDLE";
+        appState.targetAngle = 0;
+        alarmMode = 0;
         l0 = appState.roadDistCm < 15.0 ? "GATE:OPEN (BUSY)" : "GATE:OPEN CLEAR";
         const dStr = appState.roadDistCm > 99 ? ">99" : Math.round(appState.roadDistCm).toString().padStart(2, " ");
-        l1 = appState.mode === "piezo" ? `PZ:OK D:${dStr}cm` : `T:${appState.railTempC.toFixed(1)}C D:${dStr}cm`;
-        pillText = "STATE 4: IDLE — GATE OPEN CLEAR";
+        l1 = `T:${appState.railTempC.toFixed(1)}C D:${dStr}cm`;
+        pillText = "STATE 5: IDLE — GATE OPEN CLEAR";
+      }
+
+      if (appState.systemState !== prevSystemState) {
+        if (prevSystemState) printSerialStatus();
+        prevSystemState = appState.systemState;
       }
 
       if (pillCls !== uiCache.pillClass) {
@@ -3715,12 +4543,13 @@ void loop() {
         uiCache.pillText = pillText;
         domRefs.hudPillText.textContent = pillText;
       }
+      syncPriorityTree(trainActive, heatActive);
 
-      // 6. Smooth Servo Sweep
+      // 6. Smooth Servo Sweep (~3° per 12 ms)
       if (appState.servoAngle < appState.targetAngle) {
-        appState.servoAngle = Math.min(appState.targetAngle, appState.servoAngle + dt * 210);
+        appState.servoAngle = Math.min(appState.targetAngle, appState.servoAngle + dt * 250);
       } else if (appState.servoAngle > appState.targetAngle) {
-        appState.servoAngle = Math.max(appState.targetAngle, appState.servoAngle - dt * 210);
+        appState.servoAngle = Math.max(appState.targetAngle, appState.servoAngle - dt * 250);
       }
 
       // 7. Buzzer Pulse Logic
@@ -3739,8 +4568,15 @@ void loop() {
       if (servoTxt !== uiCache.servo) { uiCache.servo = servoTxt; domRefs.mServo.textContent = servoTxt; }
       const distTxt = appState.roadDistCm > 99 ? ">99 cm" : appState.roadDistCm.toFixed(1) + " cm";
       if (distTxt !== uiCache.dist) { uiCache.dist = distTxt; domRefs.mDist.textContent = distTxt; }
-      const thirdTxt = appState.mode === "piezo" ? (appState.piezoVoltage.toFixed(2) + " V") : (appState.railTempC.toFixed(1) + "°C");
+      const thirdTxt = appState.railTempC.toFixed(1) + "°C";
       if (thirdTxt !== uiCache.third) { uiCache.third = thirdTxt; domRefs.mThirdVal.textContent = thirdTxt; }
+      const smokeTxt = appState.smokeActive ? "ALERT!" : "CLEAN";
+      const smokeColor = appState.smokeActive ? "#fca5a5" : "#86efac";
+      if (smokeTxt !== uiCache.smokeTxt) {
+        uiCache.smokeTxt = smokeTxt;
+        domRefs.mSmokeVal.textContent = smokeTxt;
+        domRefs.mSmokeVal.style.color = smokeColor;
+      }
       const holdSec = appState.gateHoldRemainingMs / 1000;
       const holdTxt = holdSec.toFixed(1) + " s";
       if (holdTxt !== uiCache.holdTxt) {
@@ -3773,13 +4609,39 @@ void loop() {
         greenHalo.material.opacity = !redOn ? 0.24 : 0;
 
         // IR Beam
-        irLedMat.color.setHex(appState.irTriggered ? 0x22c55e : 0x1e293b);
-        irBeamMesh.material.color.setHex(appState.irTriggered ? 0xef4444 : 0x38bdf8);
-        irBeamMesh.material.opacity = appState.irTriggered ? 0.45 : 0.14;
+        irLedMat.color.setHex((appState.irTriggered || appState.simTrain) ? 0x22c55e : 0x1e293b);
+        irBeamMesh.material.color.setHex((appState.irTriggered || appState.simTrain) ? 0xef4444 : 0x38bdf8);
+        irBeamMesh.material.opacity = (appState.irTriggered || appState.simTrain) ? 0.45 : 0.14;
 
         // Steel Rail Thermal Glow
         const heatRatio = Math.max(0, Math.min(1, (appState.railTempC - 34) / 16));
         railMat.emissive.setRGB(heatRatio * 0.85, heatRatio * 0.18, 0);
+
+        // MQ-2 DO Trigger LED + Animated Rising Smoke / Vapor Particles
+        if (mq2DoLedMat) {
+          mq2DoLedMat.color.setHex(appState.smokeActive ? 0xff4d4d : 0x331414);
+        }
+        if (mq2SmokeParticles.length) {
+          mq2SmokeParticles.forEach(p => {
+            if (appState.smokeActive) {
+              p.phase = (p.phase + dt * p.speed) % 1;
+              const hRise = p.phase * 5.2;
+              p.mesh.position.set(
+                17.6 + Math.sin(now * 0.002 + p.driftX * 3) * p.driftX * p.phase,
+                2.85 + hRise,
+                5.34 + Math.cos(now * 0.0018 + p.driftZ * 3) * p.driftZ * p.phase
+              );
+              const sc = 0.55 + p.phase * 1.9;
+              p.mesh.scale.setScalar(sc);
+              p.mesh.material.opacity = Math.sin(p.phase * Math.PI) * 0.48;
+            } else {
+              p.mesh.material.opacity = Math.max(0, p.mesh.material.opacity - dt * 1.2);
+              if (p.mesh.material.opacity > 0.01) {
+                p.mesh.position.y += dt * 1.4;
+              }
+            }
+          });
+        }
 
         // Ultrasonic Pulse Rings
         usWaveGroup.children.forEach((ring, i) => {
@@ -3798,17 +4660,14 @@ void loop() {
           buzzerWaveMesh.material.opacity = 0;
         }
 
-        // Piezo Shockwave (both 27mm Disc & SW-420!)
-        const activeWave = appState.piezoType === "sw420" ? shockWaveSw : shockWaveDisc;
-        const inactiveWave = appState.piezoType === "sw420" ? shockWaveDisc : shockWaveSw;
-        if (inactiveWave) inactiveWave.material.opacity = 0;
-        if (activeWave) {
-          if (appState.piezoShockActive) {
+        // Optional SW-420 Shockwave
+        if (shockWaveSw) {
+          if (appState.sw420ShockActive && appState.mode === "sw420") {
             const p = (now * 0.003) % 1;
-            activeWave.scale.setScalar(1 + p * 3.0);
-            activeWave.material.opacity = (1 - p) * 0.88;
+            shockWaveSw.scale.setScalar(1 + p * 3.0);
+            shockWaveSw.material.opacity = (1 - p) * 0.85;
           } else {
-            activeWave.material.opacity = 0;
+            shockWaveSw.material.opacity = 0;
           }
         }
 
